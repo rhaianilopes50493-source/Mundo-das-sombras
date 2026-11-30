@@ -1,5 +1,131 @@
-
 <!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mundo das Sombras — RPG 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d18;color:#fff;font-family:Arial,sans-serif}
+#game{position:fixed;inset:0}canvas{display:block}
+.panel{background:rgba(9,15,29,.88);border:1px solid #64748b;border-radius:12px;padding:10px;backdrop-filter:blur(6px)}
+#top{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+#stats{min-width:190px;font-size:12px;pointer-events:auto}
+.bar{height:8px;background:#263449;border-radius:8px;margin:4px 0 7px;overflow:hidden}.fill{height:100%;width:100%;background:#22c55e}
+#actions{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
+button,select{background:#263c5d;color:white;border:1px solid #8ba4c7;border-radius:9px;padding:9px;font-weight:bold}
+button:active{transform:scale(.96)}button:disabled{opacity:.4}
+#message{position:fixed;top:100px;left:50%;transform:translateX(-50%);max-width:85%;text-align:center}
+#leftControls{position:fixed;bottom:18px;left:18px;width:130px;height:130px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff66;touch-action:none}
+#stick{position:absolute;left:40px;top:40px;width:48px;height:48px;border-radius:50%;background:#dbeafeaa;border:2px solid white}
+#rightControls{position:fixed;bottom:20px;right:14px;display:flex;gap:8px;align-items:flex-end}
+.action{width:62px;height:62px;border-radius:50%;background:#5b2d91dd}
+#modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:16px}
+#modalBox{width:min(560px,100%);max-height:85vh;overflow:auto}
+#modalContent{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.item{padding:10px;background:#17243a;border:1px solid #536783;border-radius:9px;font-size:13px}
+#hint{position:fixed;bottom:158px;left:50%;transform:translateX(-50%);font-size:11px;color:#e2e8f0;text-shadow:0 2px 4px #000;text-align:center;width:90%}
+@media(min-width:800px){#leftControls{width:150px;height:150px}#stick{left:49px;top:49px}#hint{bottom:12px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="top">
+ <div id="stats" class="panel">
+  <b>🌑 MUNDO DAS SOMBRAS</b><div id="level">Nível 1 · XP 0/100</div>
+  <div class="bar"><div id="xpbar" class="fill" style="background:#38bdf8;width:0%"></div></div>
+  <div id="health">❤️ Vida: 100/100</div><div class="bar"><div id="hpbar" class="fill"></div></div>
+  <div id="identity">Aventureiro · Sem elemento</div>
+ </div>
+ <div id="actions">
+  <button onclick="openMenu('personagem')">Personagem</button>
+  <button onclick="openMenu('mochila')">🎒 Mochila</button>
+  <button onclick="openMenu('dimensoes')">🌌 Dimensões</button>
+  <button onclick="openMenu('missoes')">📜 Missões</button>
+ </div>
+</div>
+<div id="message" class="panel">Bem-vindo ao Mundo das Sombras!</div>
+<div id="leftControls"><div id="stick"></div></div>
+<div id="rightControls">
+ <button class="action" onclick="castSpell()">✨<br>Magia</button>
+ <button class="action" onclick="attack()">⚔️<br>Ataque</button>
+</div>
+<div id="hint">Use o controle redondo para andar. Explore, fale com NPCs e enfrente criaturas de fantasia.</div>
+<div id="modal"><div id="modalBox" class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><b id="modalTitle">Menu</b><button onclick="closeMenu()">✕</button></div><div id="modalContent"></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let scene,camera,renderer,player,clock,move={x:0,y:0},keys={},worldObjects=[],enemies=[],npcs=[];
+let state={name:"Viajante",class:"Guerreiro",element:"Fogo",level:1,xp:0,next:100,hp:100,maxHp:100,dimension:1,biome:"Floresta Viva",spells:["Bola de Fogo"],inventory:["Poção de Vida","Cristal Antigo"],quest:0,coins:25};
+const elements=["Fogo","Água","Gelo","Raio","Terra","Ar","Trevas","Luz"];
+const classes=["Guerreiro","Mago","Arqueiro","Assassino","Ninja"];
+const dimensions=[{name:"Reino Inicial",level:1,biomes:["Floresta Viva","Planície Dourada","Montanhas de Cristal"]},{name:"Dimensão das Chamas",level:2500,biomes:["Vulcão Rubro","Deserto de Cinzas","Cavernas de Magma"]},{name:"Reino Fantástico",level:5000,biomes:["Bosque Encantado","Ilhas Celestes","Vale dos Dragões"]}];
+function say(t){$("message").textContent=t;setTimeout(()=>{$("message").textContent="Explore o mundo e descubra seus segredos.";},3500)}
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x91b8d2);scene.fog=new THREE.Fog(0x91b8d2,35,110);
+ camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));$("game").appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xddeeff,0x43502c,1.4));
+ let sun=new THREE.DirectionalLight(0xffffff,1.5);sun.position.set(25,40,20);scene.add(sun);
+ clock=new THREE.Clock();buildWorld();animate();
+ window.addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+}
+function mat(color){return new THREE.MeshStandardMaterial({color,roughness:.9})}
+function addBox(x,y,z,sx,sy,sz,color){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);scene.add(m);worldObjects.push(m);return m}
+function buildWorld(){
+ let ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180,1,1),mat(0x477b48));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+ // caminho e pequenas colinas
+ addBox(0,.01,-12,7,.12,55,0xb89a65);
+ for(let i=0;i<55;i++){let x=(Math.random()-.5)*130,z=(Math.random()-.5)*130;if(Math.abs(x)<7&&z<12&&z>-40)continue;
+  let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.25,.4,2.4,7),mat(0x65452d));trunk.position.set(x,1.1,z);scene.add(trunk);
+  let crown=new THREE.Mesh(new THREE.SphereGeometry(1.45,8,7),mat([0x246b3b,0x347d45,0x477f43][i%3]));crown.position.set(x,2.8,z);scene.add(crown);
+ }
+ // vila
+ for(let i=0;i<5;i++){let x=-13+i*6,z=-17-(i%2)*5;addBox(x,1.5,z,4,3,4,0x9a6845);let roof=new THREE.Mesh(new THREE.ConeGeometry(3.2,2.2,4),mat(0x653b38));roof.position.set(x,4,z);roof.rotation.y=Math.PI/4;scene.add(roof)}
+ // cristais decorativos
+ for(let i=0;i<12;i++){let c=new THREE.Mesh(new THREE.OctahedronGeometry(.8),mat(0x62d6e8));c.position.set(18+Math.random()*16,.8,-8-Math.random()*25);scene.add(c)}
+ player=new THREE.Group();
+ let body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),mat(0x263c69));body.position.y=1;player.add(body);
+ let head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),mat(0xf1c7a5));head.position.y=1.85;player.add(head);
+ let cape=new THREE.Mesh(new THREE.BoxGeometry(.85,1.05,.12),mat(0x492c68));cape.position.set(0,1.05,-.32);player.add(cape);
+ player.position.set(0,0,5);scene.add(player);
+ makeNPC(-5,0,-13,"Guardiã da Vila");makeNPC(8,0,-20,"Mercador");makeNPC(1,0,-29,"Mestre das Missões");
+ for(let i=0;i<9;i++)makeEnemy((Math.random()-.5)*45, (Math.random()-.5)*48-25);
+ camera.position.set(0,7,13);camera.lookAt(player.position);
+}
+function makeNPC(x,y,z,name){let g=new THREE.Group();let b=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.8,4,8),mat(0xd6a63c));b.position.y=.9;g.add(b);let h=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),mat(0xe9bd9a));h.position.y=1.65;g.add(h);g.position.set(x,y,z);scene.add(g);npcs.push({mesh:g,name})}
+function makeEnemy(x,z){let g=new THREE.Group();let b=new THREE.Mesh(new THREE.SphereGeometry(.8,12,10),mat(0x6c3b85));b.position.y=.8;g.add(b);let eyeMat=new THREE.MeshBasicMaterial({color:0xff5555});for(let x2 of [-.25,.25]){let e=new THREE.Mesh(new THREE.SphereGeometry(.09),eyeMat);e.position.set(x2,1, .68);g.add(e)}g.position.set(x,0,z);scene.add(g);enemies.push({mesh:g,hp:30})}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05);
+ if(player){let dx=move.x, dz=move.y;if(keys.ArrowLeft||keys.a)dx=-1;if(keys.ArrowRight||keys.d)dx=1;if(keys.ArrowUp||keys.w)dz=-1;if(keys.ArrowDown||keys.s)dz=1;
+  let len=Math.hypot(dx,dz);if(len>0){dx/=len;dz/=len;player.position.x+=dx*8*dt;player.position.z+=dz*8*dt;player.rotation.y=Math.atan2(dx,dz)}
+  camera.position.lerp(new THREE.Vector3(player.position.x,player.position.y+7,player.position.z+11),.08);camera.lookAt(player.position.x,1,player.position.z);
+ }
+ enemies.forEach(e=>{e.mesh.rotation.y+=dt*.4});renderer.render(scene,camera)}
+function updateUI(){$("level").textContent=`Nível ${state.level.toLocaleString("pt-BR")} · XP ${state.xp}/${state.next}`;$("xpbar").style.width=(state.xp/state.next*100)+"%";$("health").textContent=`❤️ Vida: ${state.hp}/${state.maxHp}`;$("hpbar").style.width=(state.hp/state.maxHp*100)+"%";$("identity").textContent=`${state.class} · ${state.element} · ${dimensions[state.dimension-1].name}`;}
+function gainXP(n){state.xp+=n;while(state.xp>=state.next&&state.level<5000){state.xp-=state.next;state.level++;state.next=Math.min(100000,100+state.level*12);state.maxHp+=2;state.hp=state.maxHp;if(state.level%5===0){let spell=state.element+" "+(["Explosão","Lança","Escudo","Tempestade"][Math.floor(Math.random()*4)]);if(!state.spells.includes(spell))state.spells.push(spell);say("Subiu de nível! Nova magia: "+spell)}}
+ if(state.level===5000){state.xp=0;state.next=0;say("Nível máximo alcançado! Você dominou as três dimensões.")}updateUI()}
+function attack(){let target=enemies.find(e=>e.mesh.position.distanceTo(player.position)<4);if(!target){say("Chegue mais perto de uma criatura para atacar.");return}target.hp-=15;if(target.hp<=0){scene.remove(target.mesh);enemies=enemies.filter(e=>e!==target);gainXP(35);state.coins+=5;say("Criatura vencida! +35 XP e 5 moedas.");if(enemies.length<5)makeEnemy((Math.random()-.5)*45,(Math.random()-.5)*45-20)}else say("Você acertou a criatura!");}
+function castSpell(){let target=enemies.find(e=>e.mesh.position.distanceTo(player.position)<9);if(!target){say("Nenhuma criatura por perto para receber a magia.");return}target.hp-=25;if(target.hp<=0){scene.remove(target.mesh);enemies=enemies.filter(e=>e!==target);gainXP(45);state.coins+=8;say("Magia lançada! Criatura vencida. +45 XP.")}else say("Você lançou "+state.spells[0]+"!");}
+function openMenu(type){$("modal").style.display="flex";let title="",items=[];
+ if(type==="personagem"){title="Criar / personagem";items=[`<div class="item">Nome: <input id="pname" value="${state.name}" style="width:100%;margin-top:6px"></div>`,`<div class="item">Classe<select id="pclass" style="width:100%;margin-top:6px">${classes.map(c=>`<option ${c===state.class?"selected":""}>${c}</option>`).join("")}</select></div>`,`<div class="item">Elemento<select id="pelement" style="width:100%;margin-top:6px">${elements.map(c=>`<option ${c===state.element?"selected":""}>${c}</option>`).join("")}</select></div>`,`<button onclick="saveCharacter()" style="grid-column:1/-1">Salvar personagem</button>`,`<div class="item">Nível máximo: 5.000<br>Classe: ${state.class}<br>Elemento: ${state.element}</div>`]}
+ if(type==="mochila"){title="🎒 Mochila";items=[...state.inventory.map((v,i)=>`<div class="item">${v}<br><button onclick="useItem(${i})">Usar</button></div>`),...state.spells.map((v,i)=>`<div class="item">✨ ${v}<br><button onclick="equipSpell(${i})">Equipar magia</button></div>`),`<div class="item">Moedas: ${state.coins}</div>`]}
+ if(type==="dimensoes"){title="🌌 Dimensões e biomas";items=dimensions.map((d,i)=>`<div class="item"><b>${d.name}</b><br>Desbloqueia no nível ${d.level}<br>${d.biomes.join(" · ")}<br><button ${state.level<d.level?"disabled":""} onclick="goDimension(${i+1})">Viajar</button></div>`)}
+ if(type==="missoes"){title="📜 Missões";items=[`<div class="item"><b>Primeiros passos</b><br>Derrote 3 criaturas da floresta.<br>Recompensa: 150 XP e moedas.<br>Progresso: ${state.quest}/3</div>`,`<button onclick="claimQuest()" style="grid-column:1/-1">Resgatar recompensa (se concluída)</button>`,`<div class="item">Dica: converse com os personagens da vila para descobrir histórias e lojas.</div>`]}
+ $("modalTitle").textContent=title;$("modalContent").innerHTML=items.join("");
+}
+function closeMenu(){$("modal").style.display="none"}
+function saveCharacter(){state.name=$("pname").value||"Viajante";state.class=$("pclass").value;state.element=$("pelement").value;closeMenu();updateUI();say("Personagem atualizado!")}
+function useItem(i){if(state.inventory[i]==="Poção de Vida"){state.hp=Math.min(state.maxHp,state.hp+40);state.inventory.splice(i,1);updateUI();openMenu("mochila");say("Você recuperou vida.")}else say("Este item será útil em uma aventura futura.")}
+function equipSpell(i){let s=state.spells[i];state.spells.splice(i,1);state.spells.unshift(s);closeMenu();say("Magia equipada: "+s)}
+function goDimension(n){if(state.level<dimensions[n-1].level)return;state.dimension=n;let biome=dimensions[n-1].biomes[Math.floor(Math.random()*dimensions[n-1].biomes.length)];state.biome=biome;scene.background=new THREE.Color(n===1?0x91b8d2:n===2?0x9d5944:0x8b79b7);scene.fog.color.copy(scene.background);closeMenu();say("Você chegou a "+dimensions[n-1].name+" — "+biome+".");}
+function claimQuest(){if(state.quest>=3){state.quest=0;gainXP(150);state.coins+=30;say("Missão concluída! +150 XP e 30 moedas.");closeMenu()}else say("Continue explorando e derrotando criaturas.")}
+const pad=$("leftControls"),stick=$("stick");let active=false;
+function padMove(e){let r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,lim=42,l=Math.hypot(dx,dy);if(l>lim){dx*=lim/l;dy*=lim/l}stick.style.left=(r.width/2-24+dx)+"px";stick.style.top=(r.height/2-24+dy)+"px";move.x=dx/lim;move.y=dy/lim}
+pad.addEventListener("pointerdown",e=>{active=true;pad.setPointerCapture(e.pointerId);padMove(e)});pad.addEventListener("pointermove",e=>{if(active)padMove(e)});function resetPad(){active=false;move={x:0,y:0};stick.style.left="40px";stick.style.top="40px"}pad.addEventListener("pointerup",resetPad);pad.addEventListener("pointercancel",resetPad);
+window.addEventListener("keydown",e=>keys[e.key]=true);window.addEventListener("keyup",e=>keys[e.key]=false);
+init();updateUI();
+</script>
+</body>
+</html><!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
