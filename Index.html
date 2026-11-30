@@ -2,96 +2,41 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mundo das Sombras</title>
-  <style>
-    body {
-      background: #10091c;
-      color: white;
-      font-family: Arial, sans-serif;
-      text-align: center;
-      padding: 25px;
-    }
-    h1 { color: #b68aff; }
-    button {
-      background: #7136a8;
-      color: white;
-      border: 0;
-      border-radius: 10px;
-      padding: 14px;
-      margin: 7px;
-      font-size: 16px;
-    }
-    .painel {
-      background: #241633;
-      padding: 20px;
-      border-radius: 15px;
-      margin-top: 20px;
-    }
-  </style>
-</head>
-<body>
-  <h1>🌑 MUNDO DAS SOMBRAS 🌑</h1>
-  <p>Escolha sua classe e comece sua aventura!</p>
-
-  <div class="painel">
-    <h2>Escolha sua classe</h2>
-    <button onclick="escolher('Guerreiro')">⚔️ Guerreiro</button>
-    <button onclick="escolher('Mago')">🔮 Mago</button>
-    <button onclick="escolher('Arqueiro')">🏹 Arqueiro</button>
-    <button onclick="escolher('Assassino')">🗡️ Assassino</button>
-    <p id="classe">Nenhuma classe escolhida</p>
-  </div>
-
-  <div class="painel">
-    <h2>Escolha seu elemento</h2>
-    <button onclick="elemento('Fogo')">🔥 Fogo</button>
-    <button onclick="elemento('Água')">💧 Água</button>
-    <button onclick="elemento('Gelo')">❄️ Gelo</button>
-    <button onclick="elemento('Raio')">⚡ Raio</button>
-    <button onclick="elemento('Terra')">🌿 Terra</button>
-    <p id="elemento">Nenhum elemento escolhido</p>
-  </div>
-
-  <div class="painel">
-    <h2>Seu personagem</h2>
-    <p>Nível: <span id="nivel">1</span></p>
-    <p>XP: <span id="xp">0</span></p>
-    <button onclick="treinar()">Treinar e ganhar XP</button>
-    <p id="mensagem">Prepare-se para a aventura!</p>
-  </div>
-
-  <script>
-    let nivel = 1;
-    let xp = 0;
-
-    function escolher(nome) {
-      document.getElementById('classe').textContent =
-        'Classe: ' + nome;
-    }
-
-    function elemento(nome) {
-      document.getElementById('elemento').textContent =
-        'Elemento: ' + nome;
-    }
-
-    function treinar() {
-      xp += 20;
-
-      if (xp >= 100) {
-        nivel++;
-        xp = 0;
-        document.getElementById('mensagem').textContent =
-          'Parabéns! Você subiu de nível!';
-      } else {
-        document.getElementById('mensagem').textContent =
-          'Você ganhou 20 XP!';
-      }
-
-      document.getElementById('nivel').textContent = nivel;
-      document.getElementById('xp').textContent = xp;
-    }
-  </script>
-</body>
-</html>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mundo das Sombras — RPG 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d18;color:#fff;font-family:Arial,sans-serif}#game{position:fixed;inset:0}canvas{display:block}.panel{background:rgba(9,15,29,.9);border:1px solid #64748b;border-radius:12px;padding:10px;backdrop-filter:blur(7px)}
+#top{position:fixed;top:8px;left:8px;right:8px;display:flex;gap:8px;align-items:flex-start;pointer-events:none}#stats{min-width:190px;font-size:12px;pointer-events:auto}.bar{height:8px;background:#263449;border-radius:8px;margin:4px 0 7px;overflow:hidden}.fill{height:100%;width:100%;background:#22c55e}#actions{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
+button,select,input{background:#263c5d;color:white;border:1px solid #8ba4c7;border-radius:9px;padding:9px;font-weight:bold;max-width:100%}button:active{transform:scale(.96)}button:disabled{opacity:.4}#message{position:fixed;top:116px;left:50%;transform:translateX(-50%);max-width:88%;text-align:center;z-index:4}#leftControls{position:fixed;bottom:18px;left:18px;width:130px;height:130px;border-radius:50%;background:#ffffff22;border:2px solid #ffffff66;touch-action:none}#stick{position:absolute;left:40px;top:40px;width:48px;height:48px;border-radius:50%;background:#dbeafeaa;border:2px solid white}#rightControls{position:fixed;bottom:20px;right:14px;display:flex;gap:8px;align-items:flex-end}.action{width:62px;height:62px;border-radius:50%;background:#5b2d91dd}#modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:16px;z-index:10}#modalBox{width:min(650px,100%);max-height:86vh;overflow:auto}#modalContent{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.item{padding:10px;background:#17243a;border:1px solid #536783;border-radius:9px;font-size:13px}.item button{margin-top:7px}#hint{position:fixed;bottom:158px;left:50%;transform:translateX(-50%);font-size:11px;color:#e2e8f0;text-shadow:0 2px 4px #000;text-align:center;width:90%;pointer-events:none}.wide{grid-column:1/-1}.boss{border-color:#a855f7}.boss.final{border-color:#f59e0b;background:#38251b}.small{font-size:11px;color:#cbd5e1}.tag{color:#fbbf24;font-weight:bold}.compassHead{display:flex;align-items:center;gap:8px}.compassRose{font-size:28px;color:#67e8f9}@media(min-width:800px){#leftControls{width:150px;height:150px}#stick{left:49px;top:49px}#hint{bottom:12px}}@media(max-width:520px){#stats{min-width:155px;font-size:10px;padding:7px}#actions{gap:4px}#actions button{padding:7px;font-size:10px}#message{top:112px;font-size:12px}.action{width:55px;height:55px;font-size:11px}#modalContent{grid-template-columns:1fr}}
+</style></head><body>
+<div id="game"></div><div id="top"><div id="stats" class="panel"><b>🌑 MUNDO DAS SOMBRAS</b><div id="level">Nível 1 · XP 0/100</div><div class="bar"><div id="xpbar" class="fill" style="background:#38bdf8;width:0%"></div></div><div id="health">❤️ Vida: 100/100</div><div class="bar"><div id="hpbar" class="fill"></div></div><div id="identity">Guerreiro · Fogo · Reino Inicial</div><div id="coins">🪙 25 moedas</div></div><div id="actions"><button onclick="openMenu('personagem')">👤 Personagem</button><button onclick="openMenu('mochila')">🎒 Mochila</button><button onclick="openMenu('dimensoes')">🌌 Mundos</button><button onclick="openMenu('missoes')">📜 Missões</button><button onclick="openMenu('bus compass')">🧭 Bússola</button></div></div>
+<div id="message" class="panel">Bem-vindo ao Mundo das Sombras! Abra a bússola para localizar missões e bosses.</div><div id="leftControls"><div id="stick"></div></div><div id="rightControls"><button class="action" onclick="castSpell()">✨<br>Magia</button><button class="action" onclick="attack()">⚔️<br>Ataque</button></div><div id="hint">Joystick para andar · WASD/setas no computador · Aproxime-se dos inimigos para atacar</div>
+<div id="modal"><div id="modalBox" class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b id="modalTitle">Menu</b><button onclick="closeMenu()">✕ Fechar</button></div><div id="modalContent"></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>
+const $=id=>document.getElementById(id);let scene,camera,renderer,player,clock,move={x:0,y:0},keys={},enemies=[],npcs=[],activeBoss=null,selectedSpell=0,questProgress=0,questClaimed=false;
+const classes={Guerreiro:{speed:7,damage:1.5,skill:'Golpe poderoso'},Mago:{speed:6,damage:1.25,skill:'Explosão arcana'},Arqueiro:{speed:7.5,damage:1.3,skill:'Flecha precisa'},Assassino:{speed:9,damage:1.4,skill:'Ataque veloz'},Ninja:{speed:11,damage:1.35,skill:'Corte das sombras'}};
+const elements=['Fogo','Água','Gelo','Raio','Terra','Ar','Trevas','Luz'];const classNames=Object.keys(classes);
+const dimensions=[{name:'Reino Inicial',biomes:['Floresta Viva','Planície Dourada','Montanhas de Cristal'],color:0x91b8d2},{name:'Dimensão das Chamas',biomes:['Vulcão Rubro','Deserto de Cinzas','Cavernas de Magma'],color:0x9d5944},{name:'Reino Fantástico',biomes:['Bosque Encantado','Ilhas Celestes','Vale dos Dragões'],color:0x8b79b7}];
+let state={name:'Viajante',class:'Guerreiro',element:'Fogo',level:1,xp:0,next:100,hp:100,maxHp:100,dimension:1,biome:'Floresta Viva',spells:['Bola de Fogo'],inventory:['Poção de Vida','Cristal Antigo'],coins:25,unlocked:[true,false,false],bossKills:[0,0,0],finalDefeated:[false,false,false]};
+const bossNames=[['Guardião da Floresta','Lobo Ancestral','Aranha Colossal','Ent das Raízes','Bruxa do Bosque','Urso de Pedra','Corvo Sombrio','Serpente Verde','Cavaleiro Esquecido','Golem Musgoso','Fera Espinhosa','Xamã Selvagem','Troll da Clareira','Pantera Fantasma','Rei dos Goblins','Hidra Jovem','Lorde das Vinhas','Dríade Corrompida','Minotauro Antigo','Espectro do Lago','Dragão de Musgo','Guardião das Ruínas','Rei das Aranhas','Falcão Titânico','Ogro da Montanha','Druida Caído','Cervo Espectral','Golem de Esmeralda','Cobra-Rei','Cavaleiro das Folhas','Fênix Verde','Senhor dos Espinhos','Basilisco da Mata','Gigante de Carvalho','Lich da Floresta','Quimera Selvagem','Rei dos Trolls','Dragão Esmeralda','Titã das Raízes','Devorador de Almas','Oráculo Sombrio','Hidra Ancestral','Colosso Verde','Rainha das Fadas','Demônio do Pântano','Dragão Primordial','Rei da Floresta','Soberano das Ruínas','Deus das Selvas','Coração da Floresta'],['Cão de Lava','Golem de Cinzas','Escorpião Rubro','Bruxa Vulcânica','Touro de Magma','Salamandra Gigante','Cavaleiro Flamejante','Fênix de Cinzas','Serpente Ígnea','Demônio da Fornalha','Aranha de Brasa','Rei dos Lagartos','Gigante Vulcânico','Manticora Ardente','Lorde das Cinzas','Dragão de Lava','Elemental Rubro','Hidra Flamejante','Titã de Basalto','Espectro da Fornalha','Basilisco de Fogo','General Infernal','Quimera de Magma','Rei das Chamas','Colosso de Obsidiana','Fênix Negra','Minotauro de Brasa','Dragão Escarlate','Senhor da Caldeira','Devorador de Carvão','Golem do Núcleo','Rainha Salamandra','Demônio Carmesim','Serpente do Abismo','Titã Incandescente','Lich das Cinzas','Dragão Vulcânico','Rei dos Demônios','Guardião do Núcleo','Hidra de Fogo','Príncipe da Fornalha','Colosso Ardente','Fênix Eterna','Imperador de Magma','Senhor da Destruição','Dragão do Apocalipse','Rei Infernal','Deus das Chamas','Coração do Vulcão','Soberano do Fogo'],['Lobo Celestial','Fada Corrompida','Golem das Nuvens','Grifo Real','Serpente Astral','Cavaleiro Celeste','Aranha Estelar','Unicórnio Sombrio','Mago do Vazio','Dragão das Ilhas','Rei dos Espíritos','Titã de Cristal','Fênix Celestial','Hidra das Nuvens','Guardião do Tempo','Quimera Astral','Lorde dos Sonhos','Golem Lunar','Basilisco Cósmico','Rainha das Fadas','Cavaleiro do Eclipse','Serafim Caído','Dragão Prismático','Colosso das Estrelas','Rei dos Dragões','Devorador de Mundos','Oráculo Celestial','Demônio do Éter','Titã do Infinito','Fênix do Eclipse','Hidra Cósmica','Imperador Astral','Guardião da Eternidade','Dragão do Vazio','Senhor das Dimensões','Rei do Eclipse','Colosso Celestial','Deusa das Estrelas','Leviatã Astral','Lich Imortal','Dragão Infinito','Soberano dos Céus','Titã do Destino','Anjo da Ruína','Devorador de Luz','Rei do Universo','Guardião Supremo','Deus do Infinito','Coração Celestial','Soberano das Dimensões']];
+function bossLevel(dim,index){if(dim===1&&index===0)return 1500;let ranges=[[1500,2450],[2500,3950],[4000,4950]];if(index===49)return [2500,4500,5000][dim-1];let [a,b]=ranges[dim-1];return Math.round(a+(b-a)*index/49)}
+let bosses=bossNames.map((arr,d)=>arr.map((name,i)=>({id:`${d+1}-${i+1}`,name,level:bossLevel(d+1,i),dimension:d+1,index:i+1,final:i===49,defeated:false,x:((i%10)-4.5)*8,z:-28-Math.floor(i/10)*13}))); 
+function say(t){$('message').textContent=t;clearTimeout(say.timer);say.timer=setTimeout(()=>$('message').textContent='Explore o mundo e descubra seus segredos.',3500)}function mat(c,rough=.9){return new THREE.MeshStandardMaterial({color:c,roughness:rough})}
+function init(){scene=new THREE.Scene();scene.background=new THREE.Color(dimensions[0].color);scene.fog=new THREE.Fog(dimensions[0].color,35,115);camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));$('game').appendChild(renderer.domElement);scene.add(new THREE.HemisphereLight(0xddeeff,0x43502c,1.5));let sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(25,40,20);scene.add(sun);clock=new THREE.Clock();buildWorld();animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});}
+function addTree(x,z){let t=new THREE.Mesh(new THREE.CylinderGeometry(.25,.4,2.5,7),mat(0x65452d));t.position.set(x,1.15,z);scene.add(t);let c=new THREE.Mesh(new THREE.SphereGeometry(1.5,9,8),mat([0x246b3b,0x347d45,0x477f43][Math.floor(Math.random()*3)]));c.position.set(x,2.9,z);scene.add(c)}
+function buildWorld(){let ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),mat(0x477b48));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);let path=new THREE.Mesh(new THREE.PlaneGeometry(7,90),mat(0xb89a65));path.rotation.x=-Math.PI/2;path.position.set(0,-.04,-12);scene.add(path);for(let i=0;i<65;i++){let x=(Math.random()-.5)*135,z=(Math.random()-.5)*135;if(Math.abs(x)<7&&z<12&&z>-50)continue;addTree(x,z)}for(let i=0;i<5;i++){let x=-13+i*6,z=-17-(i%2)*5;let house=new THREE.Mesh(new THREE.BoxGeometry(4,3,4),mat(0x9a6845));house.position.set(x,1.5,z);scene.add(house);let roof=new THREE.Mesh(new THREE.ConeGeometry(3.2,2.2,4),mat(0x653b38));roof.position.set(x,4,z);roof.rotation.y=Math.PI/4;scene.add(roof)}for(let i=0;i<14;i++){let c=new THREE.Mesh(new THREE.OctahedronGeometry(.8),mat(0x62d6e8,.4));c.position.set(18+Math.random()*16,.8,-8-Math.random()*35);scene.add(c)}player=new THREE.Group();let body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),mat(0x263c69));body.position.y=1;player.add(body);let head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),mat(0xf1c7a5));head.position.y=1.85;player.add(head);let cape=new THREE.Mesh(new THREE.BoxGeometry(.85,1.05,.12),mat(0x492c68));cape.position.set(0,1.05,-.32);player.add(cape);player.position.set(0,0,5);scene.add(player);makeNPC(-5,-13,'Guardiã da Vila');makeNPC(8,-20,'Mercador');makeNPC(1,-29,'Mestre das Missões');for(let i=0;i<9;i++)makeEnemy((Math.random()-.5)*45,(Math.random()-.5)*48-25);camera.position.set(0,7,13);camera.lookAt(player.position)}
+function makeNPC(x,z,name){let g=new THREE.Group(),b=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.8,4,8),mat(0xd6a63c));b.position.y=.9;g.add(b);let h=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),mat(0xe9bd9a));h.position.y=1.65;g.add(h);g.position.set(x,0,z);scene.add(g);npcs.push({mesh:g,name})}
+function makeEnemy(x,z){let g=new THREE.Group(),b=new THREE.Mesh(new THREE.SphereGeometry(.8,12,10),mat(0x6c3b85));b.position.y=.8;g.add(b);for(let xx of [-.25,.25]){let e=new THREE.Mesh(new THREE.SphereGeometry(.09),new THREE.MeshBasicMaterial({color:0xff5555}));e.position.set(xx,1,.68);g.add(e)}g.position.set(x,0,z);scene.add(g);enemies.push({mesh:g,hp:30,maxHp:30,name:'Criatura Sombria',level:Math.max(1,state.level)})}
+function spawnBoss(b){if(activeBoss){say('Já existe um boss ativo. Derrote-o primeiro!');return}let g=new THREE.Group();let color=b.final?0xff9f1c:0x8b35b5;let torso=new THREE.Mesh(new THREE.SphereGeometry(b.final?2:1.35,16,14),mat(color,.5));torso.position.y=b.final?2:1.4;g.add(torso);let head=new THREE.Mesh(new THREE.SphereGeometry(.65,12,10),mat(0x342044));head.position.y=b.final?3.5:2.5;g.add(head);for(let s of [-1,1]){let horn=new THREE.Mesh(new THREE.ConeGeometry(.22,.9,7),mat(0xe7c66b));horn.position.set(s*.45,b.final?4.15:3.1,0);horn.rotation.z=s*-.3;g.add(horn)}g.position.set(player.position.x+3,0,player.position.z-7);scene.add(g);activeBoss={data:b,mesh:g,hp:Math.max(300,b.level*.65),maxHp:Math.max(300,b.level*.65)};say(`${b.name} apareceu! Nível ${b.level.toLocaleString('pt-BR')}.`)}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.05);if(player){let dx=move.x,dz=move.y;if(keys.ArrowLeft||keys.a)dx=-1;if(keys.ArrowRight||keys.d)dx=1;if(keys.ArrowUp||keys.w)dz=-1;if(keys.ArrowDown||keys.s)dz=1;let len=Math.hypot(dx,dz);if(len>0){dx/=len;dz/=len;player.position.x+=dx*classes[state.class].speed*dt;player.position.z+=dz*classes[state.class].speed*dt;player.rotation.y=Math.atan2(dx,dz)}camera.position.lerp(new THREE.Vector3(player.position.x,player.position.y+7,player.position.z+11),.08);camera.lookAt(player.position.x,1,player.position.z)}enemies.forEach(e=>e.mesh.rotation.y+=dt*.4);if(activeBoss)activeBoss.mesh.rotation.y+=dt*.35;renderer.render(scene,camera)}
+function updateUI(){$('level').textContent=`Nível ${state.level.toLocaleString('pt-BR')} · XP ${state.xp}/${state.next}`;$('xpbar').style.width=(state.next?Math.min(100,state.xp/state.next*100):100)+'%';$('health').textContent=`❤️ Vida: ${Math.ceil(state.hp)}/${state.maxHp}`;$('hpbar').style.width=Math.max(0,state.hp/state.maxHp*100)+'%';$('identity').textContent=`${state.class} · ${state.element} · ${dimensions[state.dimension-1].name}`;$('coins').textContent=`🪙 ${state.coins} moedas`}
+function gainXP(n){state.xp+=n;while(state.xp>=state.next&&state.level<5000){state.xp-=state.next;state.level++;state.next=Math.min(100000,100+state.level*12);state.maxHp+=2;state.hp=state.maxHp;if(state.level%5===0){let s=state.element+' '+['Explosão','Lança','Escudo','Tempestade'][Math.floor(Math.random()*4)];if(!state.spells.includes(s)){state.spells.push(s);say('Subiu de nível! Nova magia: '+s)}}}if(state.level>=5000){state.level=5000;state.xp=0;state.next=0}updateUI()}
+function damageTarget(target,damage){target.hp-=damage;if(target.hp<=0){if(target===activeBoss){let b=activeBoss.data;b.defeated=true;state.bossKills[state.dimension-1]++;if(b.final){state.finalDefeated[state.dimension-1]=true;if(state.dimension<3)state.unlocked[state.dimension]=true;say(`CHEFÃO FINAL derrotado! ${dimensions[state.dimension-1].name} concluído. Próxima dimensão liberada!`)}else say(`${b.name} derrotado! Boss ${state.bossKills[state.dimension-1]}/50.`);scene.remove(activeBoss.mesh);activeBoss=null;gainXP(Math.max(100,Math.floor(b.level*.12)));state.coins+=b.final?1000:100;state.inventory.push('Fragmento de Boss');updateUI()}else{scene.remove(target.mesh);enemies=enemies.filter(e=>e!==target);gainXP(35);state.coins+=5;questProgress=Math.min(3,questProgress+1);say('Criatura vencida! +35 XP e 5 moedas.')}return true}return false}
+function attack(){let boss=activeBoss&&activeBoss.mesh.position.distanceTo(player.position)<6?activeBoss:null;if(boss){damageTarget(boss,Math.round(80*classes[state.class].damage));return}let target=enemies.find(e=>e.mesh.position.distanceTo(player.position)<4);if(!target){say('Chegue mais perto de uma criatura ou boss para atacar.');return}damageTarget(target,Math.round(15*classes[state.class].damage))}
+function castSpell(){let damage=Math.round(45+(state.level*.08));if(activeBoss&&activeBoss.mesh.position.distanceTo(player.position)<11){damageTarget(activeBoss,damage);say('Você lançou '+state.spells[selectedSpell]+'!');return}let target=enemies.find(e=>e.mesh.position.distanceTo(player.position)<9);if(!target){say('Nenhum inimigo por perto para receber a magia.');return}damageTarget(target,damage);say('Você lançou '+state.spells[selectedSpell]+'!')}
+function compassMenu(){let d=state.dimension-1,all=bosses[d],next=all.find(b=>!b.defeated),missionDone=questProgress>=3;let html=`<div class="item wide compassHead"><span class="compassRose">✥</span><div><b>Bússola da dimensão: ${dimensions[d].name}</b><div class="small">A bússola mostra o próximo alvo disponível e a distância aproximada.</div></div></div><div class="item wide"><b>📜 Missão atual</b><br>Derrote 3 criaturas comuns.<br>Progresso: ${questProgress}/3 ${missionDone?'— concluída!':' '}<br><span class="small">Recompensa: 150 XP e 30 moedas</span></div>`;if(next){html+=`<div class="item wide boss ${next.final?'final':''}"><b>${next.final?'👑 CHEFÃO FINAL':'👹 Próximo boss'}: ${next.name}</b><br><span class="tag">Nível ${next.level.toLocaleString('pt-BR')}</span><br><span class="small">Boss ${next.index}/50 · ${next.final?'Derrote para liberar a próxima dimensão.':'Derrote para avançar na lista.'}</span><br><button onclick="trackBoss('${next.id}')">Marcar na bússola / Invocar</button></div>`}else html+='<div class="item wide">Todos os 50 bosses desta dimensão foram derrotados!</div>';html+=`<div class="item wide"><b>Lista de bosses — ${state.bossKills[d]}/50 derrotados</b></div>`;all.forEach(b=>{html+=`<div class="item ${b.final?'boss final':''}"><b>${b.final?'👑':'👹'} ${b.name}</b><br><span class="tag">Nível ${b.level.toLocaleString('pt-BR')}</span><br><span class="small">${b.defeated?'✅ Derrotado':b.final?'Chefão final':'Boss '+b.index+'/50'}</span><br><button ${b.defeated?'disabled':''} onclick="trackBoss('${b.id}')">${b.defeated?'Concluído':'Localizar / Invocar'}</button></div>`});$('modalTitle').textContent='🧭 Bússola — Missões e Bosses';$('modalContent').innerHTML=html}
+function trackBoss(id){let b=bosses.flat().find(x=>x.id===id);if(!b||b.dimension!==state.dimension)return;if(b.defeated){say('Esse boss já foi derrotado.');return}closeMenu();spawnBoss(b)}
+function openMenu(type){$('modal').style.display='flex';let title='',items=[];if(type==='bus compass'){compassMenu();return}if(type==='personagem'){title='👤 Personagem';items=[`<div class="item">Nome<input id="pname" value="${state.name}" style="width:100%;margin-top:6px"></div>`,`<div class="item">Classe<select id="pclass" style="width:100%;margin-top:6px">${classNames.map(c=>`<option ${c===state.class?'selected':''}>${c}</option>`).join('')}</select><div class="small">Velocidade: ${classes[state.class].speed} · Habilidade: ${classes[state.class].skill}</div></div>`,`<div class="item">Elemento<select id="pelement" style="width:100%;margin-top:6px">${elements.map(e=>`<option ${e===state.element?'selected':''}>${e}</option>`).join('')}</select></div>`,`<button class="wide" onclick="saveCharacter()">Salvar personagem</button>`,`<div class="item wide">Nível ${state.level}/5.000 · Classe ${state.class}<br>Elemento ${state.element}<br>Habilidade: ${classes[state.class].skill}</div>`]}if(type==='mochila'){title='🎒 Mochila';items=[...state.inventory.map((v,i)=>`<div class="item">${v}<br><button onclick="useItem(${i})">Usar</button></div>`),...state.spells.map((v,i)=>`<div class="item">✨ ${v}<br><button onclick="equipSpell(${i})">${i===selectedSpell?'Equipada':'Equipar magia'}</button></div>`),`<div class="item">🪙 Moedas: ${state.coins}</div>`]}if(type==='dimensoes'){title='🌌 Dimensões';items=dimensions.map((d,i)=>`<div class="item"><b>${d.name}</b><br>Biomas: ${d.biomes.join(' · ')}<br>Bosses: ${state.bossKills[i]}/50<br>Chefão final: ${state.finalDefeated[i]?'Derrotado':'Pendente'}<br><button ${!state.unlocked[i]?'disabled':''} onclick="goDimension(${i+1})">${state.dimension===i+1?'Mundo atual':state.unlocked[i]?'Viajar':'Derrote o chefão final anterior'}</button></div>`)}if(type==='missoes'){title='📜 Missões';items=[`<div class="item wide"><b>Primeiros passos</b><br>Derrote 3 criaturas comuns.<br>Recompensa: 150 XP e 30 moedas.<br>Progresso: ${questProgress}/3</div>`,`<button class="wide" onclick="claimQuest()" ${questProgress<3?'disabled':''}>Resgatar recompensa</button>`,`<div class="item wide">Use a bússola para localizar bosses. Cada dimensão tem 50 bosses; o boss 50 é o chefão final.</div>`]}$('modalTitle').textContent=title;$('modalContent').innerHTML=items.join('')}
+function closeMenu(){$('modal').style.display='none'}function saveCharacter(){state.name=$('pname').value||'Viajante';state.class=$('pclass').value;state.element=$('pelement').value;closeMenu();updateUI();say(`Personagem atualizado! ${classes[state.class].skill} disponível.`)}function useItem(i){if(state.inventory[i]==='Poção de Vida'){state.hp=Math.min(state.maxHp,state.hp+40);state.inventory.splice(i,1);updateUI();openMenu('mochila');say('Você recuperou 40 pontos de vida.')}else say('Cristal Antigo: item especial para futuras aventuras.')}function equipSpell(i){selectedSpell=i;closeMenu();say('Magia equipada: '+state.spells[i])}function goDimension(n){if(!state.unlocked[n-1]){say('Você precisa derrotar o chefão final da dimensão anterior!');return}state.dimension=n;state.biome=dimensions[n-1].biomes[Math.floor(Math.random()*dimensions[n-1].biomes.length)];scene.background.setHex(dimensions[n-1].color);scene.fog.color.copy(scene.background);enemies.forEach(e=>scene.remove(e.mesh));enemies=[];for(let i=0;i<9;i++)makeEnemy((Math.random()-.5)*45,(Math.random()-.5)*48-25);activeBoss=null;closeMenu();updateUI();say(`Você chegou a ${dimensions[n-1].name} — ${state.biome}!`)}function claimQuest(){if(questProgress>=3){questProgress=0;gainXP(150);state.coins+=30;updateUI();closeMenu();say('Missão concluída! +150 XP e 30 moedas.')}else say('Derrote mais criaturas para completar a missão.')}
+const pad=$('leftControls'),stick=$('stick');let active=false;function padMove(e){let r=pad.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),lim=r.width*.33,l=Math.hypot(dx,dy);if(l>lim){dx*=lim/l;dy*=lim/l}stick.style.left=(r.width/2-24+dx)+'px';stick.style.top=(r.height/2-24+dy)+'px';move.x=dx/lim;move.y=dy/lim}pad.addEventListener('pointerdown',e=>{active=true;pad.setPointerCapture(e.pointerId);padMove(e)});pad.addEventListener('pointermove',e=>{if(active)padMove(e)});function resetPad(){active=false;move={x:0,y:0};stick.style.left=(pad.clientWidth/2-24)+'px';stick.style.top=(pad.clientHeight/2-24)+'px'}pad.addEventListener('pointerup',resetPad);pad.addEventListener('pointercancel',resetPad);addEventListener('keydown',e=>keys[e.key]=true);addEventListener('keyup',e=>keys[e.key]=false);init();updateUI();
+</script></body></html>
