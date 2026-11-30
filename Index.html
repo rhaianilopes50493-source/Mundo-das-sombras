@@ -1,8 +1,295 @@
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101d2d;color:#fff;font-family:Arial,sans-serif;touch-action:none} #game{position:fixed;inset:0}canvas{display:block} .panel{background:rgba(8,17,33,.91);border:1px solid #7890ae;border-radius:12px;padding:9px;backdrop-filter:blur(7px)} #hud{position:fixed;top:7px;left:7px;right:7px;display:flex;justify-content:space-between;gap:6px;pointer-events:none;align-items:flex-start} #stats,#buttons{pointer-events:auto}#stats{width:190px;font-size:12px;line-height:1.35} #buttons{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:65%} button,select,input{background:#263e60;color:white;border:1px solid #91a9c9;border-radius:9px;padding:8px;font-weight:bold} button:disabled{opacity:.4}button:active{transform:scale(.96)} .bar{height:7px;background:#263449;border-radius:8px;margin:4px 0 6px;overflow:hidden}.fill{height:100%;background:#28c879;width:100%} #xp{background:#38bdf8;width:0%} #notice{position:fixed;top:112px;left:50%;transform:translateX(-50%);max-width:88%;text-align:center;font-size:13px} #compass{position:fixed;top:112px;left:50%;transform:translateX(-50%);font-size:12px;display:none} #joy{position:fixed;bottom:17px;left:17px;width:132px;height:132px;border-radius:50%;background:#ffffff25;border:2px solid #ffffff77;touch-action:none} #stick{position:absolute;left:40px;top:40px;width:48px;height:48px;border-radius:50%;background:#dbeafecc;border:2px solid white} #combat{position:fixed;bottom:20px;right:10px;display:flex;gap:6px;align-items:end} .action{width:60px;height:60px;border-radius:50%;background:#633a91e8;padding:5px} #modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:12px} #box{width:min(600px,100%);max-height:84vh;overflow:auto} #content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px} .item{padding:10px;background:#172840;border:1px solid #526b8b;border-radius:9px;font-size:13px;overflow-wrap:anywhere} #dialog{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:94%;max-width:560px;display:none} #dialogActions{display:flex;gap:6px;flex-wrap:wrap} #hint{position:fixed;bottom:155px;left:50%;transform:translateX(-50%);font-size:11px;text-shadow:0 2px 4px #000;text-align:center;width:90%;pointer-events:none} #fatal{display:none;position:fixed;inset:0;background:#101d2d;color:white;padding:28px;z-index:20;overflow:auto} @media(max-width:650px){#stats{width:155px;font-size:10px;padding:7px}#buttons{max-width:60%}#buttons button{font-size:10px;padding:6px}#compass{top:145px}#notice{top:105px;font-size:11px}#content{grid-template-columns:1fr}#joy{width:122px;height:122px}#stick{left:36px;top:36px}} 
-🌑 MUNDO DAS SOMBRAS 
-Nível 1 · XP 0/100
-❤️ Vida: 100/100
-Guerreiro · Fogo
-🪙 25
-👤🎒 📜🧭 👹🌌 
-Bem-vindo! Explore a vila e fale com os NPCs.
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1,user-scalable=no">
+<title>Mundo das Sombras</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#07101b;color:white;font-family:Arial}
+canvas{display:block}
+#hud{position:absolute;inset:0;pointer-events:none}
+.panel{background:#101b2ddd;border:1px solid #8298b5;padding:9px;border-radius:10px}
+#stats{position:absolute;top:8px;left:8px;font-size:12px}
+#quest{position:absolute;top:110px;left:8px;font-size:12px}
+#compass{position:absolute;top:8px;right:8px;text-align:center}
+#controls{position:absolute;bottom:15px;right:12px;display:flex;gap:7px;pointer-events:auto}
+button{background:#203c60;color:white;border:1px solid #9bb9d8;border-radius:10px;padding:12px;font-weight:bold}
+#stick{position:absolute;bottom:20px;left:18px;width:105px;height:105px;border-radius:50%;background:#ffffff33;border:2px solid #ffffff88;pointer-events:auto}
+#knob{width:42px;height:42px;border-radius:50%;background:#d9eaffaa;position:absolute;left:30px;top:30px}
+#start{position:absolute;inset:0;background:#07101bee;display:grid;place-items:center;z-index:5}
+#box{background:#172943;padding:22px;border-radius:15px;width:90%;max-width:400px;text-align:center}
+select,input{padding:10px;width:100%;margin:5px;background:#101b2d;color:white;border:1px solid #7790ae;border-radius:8px}
+#toast{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);background:#101b2ddd;padding:12px;border-radius:10px;display:none}
+#rotate{display:none}
+@media(orientation:portrait){
+#rotate{display:block;position:absolute;inset:0;background:#07101b;z-index:10;text-align:center;padding-top:45vh}
+}
+</style>
+</head>
+<body>
+<div id="start">
+<div id="box">
+<h1 style="color:#e6c17c">🌑 MUNDO DAS SOMBRAS</h1>
+<p>Escolha seu personagem e comece sua aventura!</p>
+<input id="nome" value="Aventureiro" placeholder="Nome">
+<select id="classe">
+<option>Guerreiro</option><option>Ninja</option>
+<option>Mago</option><option>Arqueiro</option>
+</select>
+<select id="elemento">
+<option>Fogo</option><option>Água</option><option>Raio</option>
+<option>Terra</option><option>Gelo</option><option>Vento</option><option>Sombra</option>
+</select>
+<button onclick="startGame()">ENTRAR NO MUNDO</button>
+</div>
+</div>
+<div id="rotate">📱 Gire o celular para jogar na horizontal.</div>
+<div id="hud">
+<div id="stats" class="panel">
+<b id="nomeJogador">Aventureiro</b><br>
+<span id="nivel">Nível 1</span><br>
+❤️ <span id="vida">100</span>/100
+<div style="background:#333;height:7px;width:150px">
+<div id="xpbar" style="background:#40c9ff;height:7px;width:0%"></div>
+</div>
+<span id="experiencia">XP: 0/100</span><br>
+🪙 <span id="moedas">0</span>
+</div>
+<div id="quest" class="panel">
+<b>📜 MISSÃO</b><br>
+Derrote 3 monstros<br>
+<span id="kills">0/3</span>
+</div>
+<div id="compass" class="panel">🧭 BÚSSOLA<br><span id="direction">Norte ↑</span><br><span id="distance"></span></div>
+<div id="stick"><div id="knob"></div></div>
+<div id="controls">
+<button onclick="attack()">⚔️<br>ATACAR</button>
+<button onclick="skill()">✨<br>SKILL</button>
+<button onclick="bag()">🎒<br>BOLSA</button>
+</div>
+<div id="toast"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+let scene,camera,renderer,player;
+let enemies=[],level=1,xp=0,hp=100,coins=0,kills=0;
+let started=false,playerClass="Guerreiro",element="Fogo";
+let joy={x:0,y:0},keys={};
+const $=id=>document.getElementById(id);
+
+function startGame(){
+ playerClass=$("classe").value;
+ element=$("elemento").value;
+ $("nomeJogador").textContent=$("nome").value;
+ $("start").style.display="none";
+ init();
+ started=true;
+}
+
+function init(){
+ scene=new THREE.Scene();
+ scene.background=new THREE.Color(0x83b7d0);
+ scene.fog=new THREE.Fog(0x83b7d0,40,150);
+ camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,300);
+ renderer=new THREE.WebGLRenderer({antialias:true});
+ renderer.setSize(innerWidth,innerHeight);
+ renderer.shadowMap.enabled=true;
+ document.body.appendChild(renderer.domElement);
+
+ scene.add(new THREE.HemisphereLight(0xffffff,0x445533,2));
+ let sun=new THREE.DirectionalLight(0xffffff,2);
+ sun.position.set(-30,50,30);
+ sun.castShadow=true;
+ scene.add(sun);
+
+ const mat=c=>new THREE.MeshStandardMaterial({color:c});
+ let ground=new THREE.Mesh(
+ new THREE.PlaneGeometry(300,300),mat(0x477b45));
+ ground.rotation.x=-Math.PI/2;
+ ground.receiveShadow=true;
+ scene.add(ground);
+
+ // Vila
+ for(let i=0;i<8;i++){
+ let x=(i%4-2)*10,z=12+Math.floor(i/4)*12;
+ let house=new THREE.Mesh(new THREE.BoxGeometry(5,4,5),mat(0x986647));
+ house.position.set(x,2,z);scene.add(house);
+ let roof=new THREE.Mesh(new THREE.ConeGeometry(4,3,4),mat(0x57352d));
+ roof.position.set(x,5,z);roof.rotation.y=.7;scene.add(roof);
+ }
+
+ // Floresta
+ for(let i=0;i<100;i++){
+ let x=(Math.random()-.5)*180;
+ let z=(Math.random()-.5)*180;
+ if(Math.abs(x)<18&&Math.abs(z)<25)continue;
+ let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.3,.5,3),mat(0x63452c));
+ trunk.position.set(x,1.5,z);scene.add(trunk);
+ let leaves=new THREE.Mesh(new THREE.ConeGeometry(2.5,6,7),mat(0x205b38));
+ leaves.position.set(x,5,z);scene.add(leaves);
+ }
+
+ // Personagem
+ player=new THREE.Group();
+ let body=new THREE.Mesh(new THREE.CapsuleGeometry(.5,1,4,8),mat(0x315d9c));
+ body.position.y=1;player.add(body);
+ let head=new THREE.Mesh(new THREE.SphereGeometry(.35),mat(0xe7b98e));
+ head.position.y=1.9;player.add(head);
+ scene.add(player);
+
+ // Monstros
+ for(let i=0;i<14;i++)createEnemy(
+ (Math.random()-.5)*65,
+ -25-Math.random()*65,false
+ );
+
+ // Boss
+ createEnemy(0,-110,true);
+
+ animate();
+}
+
+function createEnemy(x,z,boss){
+ let g=new THREE.Group();
+ let m=new THREE.Mesh(
+ new THREE.DodecahedronGeometry(boss?2:1),
+ new THREE.MeshStandardMaterial({color:boss?0x742c85:0x9a503f})
+ );
+ m.position.y=boss?2:1;g.add(m);
+ g.position.set(x,0,z);scene.add(g);
+ enemies.push({mesh:g,boss,hp:boss?300:50,alive:true});
+}
+
+function toast(t){
+ $("toast").textContent=t;
+ $("toast").style.display="block";
+ setTimeout(()=>$("toast").style.display="none",2000);
+}
+
+function updateUI(){
+ $("nivel").textContent="Nível "+level;
+ $("vida").textContent=Math.ceil(hp);
+ $("experiencia").textContent="XP: "+xp+"/"+level*100;
+ $("xpbar").style.width=(xp/(level*100)*100)+"%";
+ $("moedas").textContent=coins;
+ $("kills").textContent=kills+"/3";
+}
+
+function gainXP(n){
+ xp+=n;
+ while(xp>=level*100){
+ xp-=level*100;level++;hp=100;
+ toast("⬆️ NÍVEL "+level+" ALCANÇADO!");
+ }
+ updateUI();
+}
+
+function attack(){
+ if(!started)return;
+ let target=nearest(4);
+ if(!target){toast("Chegue mais perto do monstro!");return}
+ damage(target,25+level*4);
+}
+
+function skill(){
+ if(level<2){toast("Skill desbloqueada no nível 2!");return}
+ let target=nearest(10);
+ if(!target){toast("Nenhum inimigo próximo!");return}
+ damage(target,65+level*6);
+ toast("✨ HABILIDADE ELEMENTAL!");
+}
+
+function nearest(range){
+ let target=null,best=range;
+ for(let e of enemies){
+ if(!e.alive)continue;
+ let d=player.position.distanceTo(e.mesh.position);
+ if(d<best){best=d;target=e}
+ }
+ return target;
+}
+
+function damage(e,n){
+ e.hp-=n;
+ if(e.hp<=0){
+ e.alive=false;scene.remove(e.mesh);
+ coins+=e.boss?150:10;
+ if(e.boss){
+ toast("🏆 BOSS DERROTADO! Drop: Núcleo Sombrio!");
+ }else{
+ kills++;toast("Monstro derrotado!");
+ }
+ gainXP(e.boss?200:35);
+ updateUI();
+ }
+}
+
+function bag(){
+ toast("🎒 Mochila: moedas "+coins+" | Fragmentos de monstros");
+}
+
+let last=performance.now();
+function animate(){
+ requestAnimationFrame(animate);
+ let now=performance.now(),dt=Math.min((now-last)/1000,.04);
+ last=now;
+ if(started){
+ let x=joy.x+(keys.d?1:0)-(keys.a?1:0);
+ let z=joy.y+(keys.s?1:0)-(keys.w?1:0);
+ let len=Math.hypot(x,z);
+ if(len>0){
+ x/=len;z/=len;
+ let speed=playerClass==="Ninja"?9:6;
+ player.position.x+=x*speed*dt;
+ player.position.z+=z*speed*dt;
+ player.rotation.y=Math.atan2(x,z);
+ }
+ for(let e of enemies){
+ if(!e.alive)continue;
+ let d=e.mesh.position.distanceTo(player.position);
+ if(d<18&&d>2){
+ let dir=player.position.clone().sub(e.mesh.position).normalize();
+ e.mesh.position.addScaledVector(dir,dt*(e.boss?1.5:1));
+ }
+ if(d<2){hp-=dt*(e.boss?12:5);if(hp<0){hp=100;player.position.set(0,0,0)}updateUI()}
+ }
+ let desired=player.position.clone().add(new THREE.Vector3(0,7,12));
+ camera.position.lerp(desired,.1);
+ camera.lookAt(player.position.x,1,player.position.z);
+ let boss=enemies.find(e=>e.boss&&e.alive);
+ if(boss){
+ let dx=boss.mesh.position.x-player.position.x;
+ let dz=boss.mesh.position.z-player.position.z;
+ $("direction").textContent=Math.abs(dx)>Math.abs(dz)?
+ (dx>0?"Leste →":"Oeste ←"):(dz>0?"Sul ↓":"Norte ↑");
+ $("distance").textContent=Math.round(Math.hypot(dx,dz))+" m até o Boss";
+ }
+ }
+ renderer.render(scene,camera);
+}
+
+onkeydown=e=>keys[e.key.toLowerCase()]=true;
+onkeyup=e=>keys[e.key.toLowerCase()]=false;
+let stick=$("stick"),knob=$("knob"),drag=false;
+stick.onpointerdown=e=>{drag=true;stick.setPointerCapture(e.pointerId);joyMove(e)};
+stick.onpointermove=e=>{if(drag)joyMove(e)};
+stick.onpointerup=()=>{drag=false;joy={x:0,y:0};knob.style.transform="translate(0,0)"};
+function joyMove(e){
+ let r=stick.getBoundingClientRect();
+ let x=e.clientX-r.left-r.width/2;
+ let y=e.clientY-r.top-r.height/2;
+ let l=Math.hypot(x,y),k=Math.min(1,40/(l||1));
+ joy={x:x*k/40,y:y*k/40};
+ knob.style.transform=`translate(${joy.x*30}px,${joy.y*30}px)`;
+}
+onresize=()=>{
+ if(!camera)return;
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+};
+</script>
+</body>
+</html>
