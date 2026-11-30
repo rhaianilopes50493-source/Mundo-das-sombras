@@ -1,1 +1,97 @@
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mundo das Sombras</title>
+  <style>
+    body {
+      background: #10091c;
+      color: white;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 25px;
+    }
+    h1 { color: #b68aff; }
+    button {
+      background: #7136a8;
+      color: white;
+      border: 0;
+      border-radius: 10px;
+      padding: 14px;
+      margin: 7px;
+      font-size: 16px;
+    }
+    .painel {
+      background: #241633;
+      padding: 20px;
+      border-radius: 15px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🌑 MUNDO DAS SOMBRAS 🌑</h1>
+  <p>Escolha sua classe e comece sua aventura!</p>
+
+  <div class="painel">
+    <h2>Escolha sua classe</h2>
+    <button onclick="escolher('Guerreiro')">⚔️ Guerreiro</button>
+    <button onclick="escolher('Mago')">🔮 Mago</button>
+    <button onclick="escolher('Arqueiro')">🏹 Arqueiro</button>
+    <button onclick="escolher('Assassino')">🗡️ Assassino</button>
+    <p id="classe">Nenhuma classe escolhida</p>
+  </div>
+
+  <div class="painel">
+    <h2>Escolha seu elemento</h2>
+    <button onclick="elemento('Fogo')">🔥 Fogo</button>
+    <button onclick="elemento('Água')">💧 Água</button>
+    <button onclick="elemento('Gelo')">❄️ Gelo</button>
+    <button onclick="elemento('Raio')">⚡ Raio</button>
+    <button onclick="elemento('Terra')">🌿 Terra</button>
+    <p id="elemento">Nenhum elemento escolhido</p>
+  </div>
+
+  <div class="painel">
+    <h2>Seu personagem</h2>
+    <p>Nível: <span id="nivel">1</span></p>
+    <p>XP: <span id="xp">0</span></p>
+    <button onclick="treinar()">Treinar e ganhar XP</button>
+    <p id="mensagem">Prepare-se para a aventura!</p>
+  </div>
+
+  <script>
+    let nivel = 1;
+    let xp = 0;
+
+    function escolher(nome) {
+      document.getElementById('classe').textContent =
+        'Classe: ' + nome;
+    }
+
+    function elemento(nome) {
+      document.getElementById('elemento').textContent =
+        'Elemento: ' + nome;
+    }
+
+    function treinar() {
+      xp += 20;
+
+      if (xp >= 100) {
+        nivel++;
+        xp = 0;
+        document.getElementById('mensagem').textContent =
+          'Parabéns! Você subiu de nível!';
+      } else {
+        document.getElementById('mensagem').textContent =
+          'Você ganhou 20 XP!';
+      }
+
+      document.getElementById('nivel').textContent = nivel;
+      document.getElementById('xp').textContent = xp;
+    }
+  </script>
+</body>
+</html>
