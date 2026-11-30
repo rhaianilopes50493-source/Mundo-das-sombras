@@ -293,3 +293,39 @@ onresize=()=>{
 </script>
 </body>
 </html>
+function createEnemy(x,z,boss){
+ let g=new THREE.Group();
+
+ let enemyLevel=boss
+   ? level+10
+   : Math.max(1,Math.floor(Math.random()*level)+1);
+
+ let maxHP=boss
+   ? 300+enemyLevel*100
+   : 40+enemyLevel*25;
+
+ let m=new THREE.Mesh(
+ new THREE.DodecahedronGeometry(boss?2:1),
+ new THREE.MeshStandardMaterial({
+ color:boss?0x742c85:
+ enemyLevel>=5?0xb51f1f:
+ enemyLevel>=3?0xc18b32:0x9a503f
+ })
+ );
+
+ m.position.y=boss?2:1;
+ g.add(m);
+ g.position.set(x,0,z);
+ scene.add(g);
+
+ enemies.push({
+ mesh:g,
+ boss,
+ level:enemyLevel,
+ hp:maxHP,
+ maxHP,
+ damage:enemyLevel*3,
+ xpReward:boss?enemyLevel*100:enemyLevel*30,
+ alive:true
+ });
+}
