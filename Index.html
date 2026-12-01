@@ -1,324 +1,4 @@
 
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Ghoul Aventura</title>
-
-<style>
-*{box-sizing:border-box}
-html,body{
- margin:0;width:100%;height:100%;
- overflow:hidden;background:#080d18;
- color:white;font-family:Arial
-}
-canvas{display:block}
-#hud{
- position:fixed;top:10px;left:10px;
- z-index:5;background:#101725e8;
- padding:12px;border:1px solid #a52b49;
- border-radius:10px;min-width:165px;
- font-size:13px;line-height:1.7
-}
-#hud b{color:#ff526e;font-size:17px}
-#controls{position:fixed;inset:0;pointer-events:none;z-index:6}
-button{
- pointer-events:auto;color:white;
- background:#191d2ddd;border:1px solid #ed4968;
- font-weight:bold;touch-action:none
-}
-#stick{
- position:absolute;left:22px;bottom:22px;
- width:125px;height:125px;border-radius:50%;
- background:#ffffff22;border:2px solid #ffffff66;
- pointer-events:auto;touch-action:none
-}
-#knob{
- position:absolute;left:36px;top:36px;
- width:49px;height:49px;border-radius:50%;
- background:#d53d61cc
-}
-#buttons{
- position:absolute;right:15px;bottom:18px;
- display:grid;grid-template-columns:65px 65px;gap:9px
-}
-#buttons button{width:65px;height:65px;border-radius:50%;font-size:11px}
-#menuBtn{
- position:absolute;left:18px;top:160px;
- width:48px;height:48px;border-radius:12px
-}
-#message{
- position:fixed;bottom:8px;left:50%;
- transform:translateX(-50%);
- z-index:5;font-size:12px;
- text-shadow:0 2px 5px black;
- white-space:nowrap
-}
-#menu{
- display:none;position:fixed;z-index:15;
- inset:12%;background:#101725f5;
- border:2px solid #b52e4b;border-radius:15px;
- padding:20px;text-align:center
-}
-#menu button{padding:12px;border-radius:10px;margin:5px}
-#rotate{
- display:none;position:fixed;inset:0;
- z-index:30;background:#080d18;
- align-items:center;justify-content:center;
- text-align:center;padding:25px
-}
-@media(orientation:portrait){
- #rotate{display:flex}
-}
-</style>
-</head>
-
-<body>
-
-<div id="hud">
- <b>GHOUL AVENTURA</b><br>
- Nível: <span id="level">1</span><br>
- XP: <span id="xp">0</span><br>
- Vida: <span id="hp">100</span><br>
- Inimigos derrotados: <span id="kills">0</span>
-</div>
-
-<div id="controls">
- <div id="stick"><div id="knob"></div></div>
- <button id="menuBtn" onclick="openMenu()">☰</button>
- <div id="buttons">
-  <button id="attack">ATACAR</button>
-  <button id="skill">KAGUNE</button>
-  <button id="jump">PULAR</button>
-  <button id="run">CORRER</button>
-  <button id="defend">DEFESA</button>
- </div>
-</div>
-
-<div id="message">Explore a cidade e enfrente os inimigos!</div>
-
-<div id="rotate">
- Gire o celular para jogar na horizontal.
-</div>
-
-<div id="menu">
- <h2>GHOUL AVENTURA</h2>
- <p>Menu principal</p>
- <button onclick="closeMenu()">CONTINUAR</button>
- <button onclick="location.reload()">REINICIAR</button>
-</div>
-
-<script type="module">
-
-import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
-// CONFIGURAÇÃO DO MUNDO
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x080d18);
-scene.fog = new THREE.Fog(0x080d18,35,125);
-
-const camera = new THREE.PerspectiveCamera(
- 65,innerWidth/innerHeight,.1,250
-);
-
-const renderer = new THREE.WebGLRenderer({
- antialias:true
-});
-
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.shadowMap.enabled=true;
-document.body.appendChild(renderer.domElement);
-
-// ILUMINAÇÃO
-
-scene.add(new THREE.HemisphereLight(
- 0x9eb9df,0x25202b,2
-));
-
-const sun=new THREE.DirectionalLight(0xffd8d0,2);
-sun.position.set(-20,35,15);
-sun.castShadow=true;
-scene.add(sun);
-
-// MATERIAIS
-
-function material(color,roughness=.8){
- return new THREE.MeshStandardMaterial({
-  color,roughness
- });
-}
-
-const dark=material(0x10131c);
-const red=material(0xb51f42);
-const glass=new THREE.MeshStandardMaterial({
- color:0x28445c,
- metalness:.4,
- roughness:.2
-});
-
-// FUNÇÃO PARA CRIAR OBJETOS
-
-function box(x,y,z,sx,sy,sz,mat,parent=scene){
- const obj=new THREE.Mesh(
-  new THREE.BoxGeometry(sx,sy,sz),mat
- );
- obj.position.set(x,y,z);
- obj.castShadow=true;
- obj.receiveShadow=true;
- parent.add(obj);
- return obj;
-}
-
-// TERRENO
-
-const ground= new THREE.Mesh(
- new THREE.PlaneGeometry(220,220),
- material(0x202631)
-);
-
-ground.rotation.x=-Math.PI/2;
-ground.position.y=-.08;
-ground.receiveShadow=true;
-scene.add(ground);
-
-// RUAS
-
-const roadMat=material(0x171c27);
-const sidewalk=material(0x343744);
-const roadLine=material(0xe9e5e1);
-
-box(0,.01,0,12,.08,220,roadMat);
-box(0,.01,0,220,.08,12,roadMat);
-
-for(let i=-100;i<=100;i+=10){
- box(i,.08,7,9,.12,2,sidewalk);
- box(i,.08,-7,9,.12,2,sidewalk);
- box(7,.08,i,2,.12,9,sidewalk);
- box(-7,.08,i,2,.12,9,sidewalk);
-}
-
-for(let i=-100;i<=100;i+=8){
- box(0,.08,i,.12,.02,3,roadLine);
- box(i,.08,0,3,.02,.12,roadLine);
-}
-
-// PRÉDIOS DA CIDADE
-
-const buildingColors=[
- 0x34394a,
- 0x4b3946,
- 0x303d4b,
- 0x4a4545,
- 0x283947
-];
-
-function building(x,z,w,d,h,index){
-
- const base=material(
-  buildingColors[index%buildingColors.length]
- );
-
- box(x,h/2,z,w,h,d,base);
-
- // FACHADA
-
- box(
-  x,h*.28,z-d/2-.04,
-  w*.94,.18,.12,material(0x171c28)
- );
-
- box(
-  x,h*.72,z-d/2-.04,
-  w*.94,.12,.12,material(0x171c28)
- );
-
- // JANELAS
-
- const cols=Math.max(2,Math.floor(w/2.4));
- const rows=Math.max(2,Math.floor(h/3));
-
- for(let r=0;r<rows;r++){
-  for(let c=0;c<cols;c++){
-
-   const wx=x-w/2+1.1+
-    c*(w-2.2)/Math.max(1,cols-1);
-
-   const wy=2+
-    r*(h-4)/Math.max(1,rows-1);
-
-   box(
-    wx,wy,z-d/2-.11,
-    .85,1.25,.08,glass
-   );
-  }
- }
-
- // LETREIRO COLORIDO
-
- box(
-  x,1.8,z-d/2-.18,
-  w*.65,.65,.15,
-  material(index%2?0x9c234b:0x246b91)
- );
-
- const light=new THREE.PointLight(
-  index%2?0xff315c:0x329bff,
-  1.2,10
- );
-
- light.position.set(x,2.2,z-d/2-1);
- scene.add(light);
-}
-
-// DISTRIBUIÇÃO DOS PRÉDIOS
-
-let seed=0;
-
-for(let x=-45;x<=45;x+=15){
- for(let z=-45;z<=45;z+=15){
-
-  if(Math.abs(x)<10||Math.abs(z)<10)continue;
-
-  const w=8+(seed%3);
-  const d=8+(seed%2);
-  const h=9+(seed%5)*3;
-
-  building(x,z,w,d,h,seed++);
- }
-}
-
-// POSTES DE ILUMINAÇÃO
-
-for(let i=-45;i<=45;i+=15){
- for(const side of [-1,1]){
-
-  const x=side*8.5;
-  const z=i;
-
-  box(
-   x,2.2,z,.16,4.4,.16,
-   material(0x242a35)
-  );
-
-  box(
-   x,4.4,z,.9,.12,.12,
-   material(0x242a35)
-  );
-
-  const lamp=new THREE.PointLight(
-   0xffb6c5,.7,13
-  );
-
-  lamp.position.set(x,4.2,z);
-  scene.add(lamp);
- }
-}
-
-// PARTE 2 CONTINUA AQUI
 // =====================================
 // PERSONAGEM PRINCIPAL
 // =====================================
@@ -1076,3 +756,2013 @@ window.addEventListener("resize",()=>{
 </script>
 </body>
 </html>
+-- GHOUL AVENTURA
+-- Primeira versão: cidade, facções e inimigos
+
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+
+Lighting.ClockTime = 20
+Lighting.Brightness = 1
+Lighting.FogEnd = 450
+Lighting.FogColor = Color3.fromRGB(35, 38, 52)
+
+local city = Instance.new("Folder")
+city.Name = "CidadeGhoul"
+city.Parent = workspace
+
+local enemies = Instance.new("Folder")
+enemies.Name = "Inimigos"
+enemies.Parent = workspace
+
+local function part(name, size, position, color)
+    local p = Instance.new("Part")
+    p.Name = name
+    p.Size = size
+    p.Position = position
+    p.Anchored = true
+    p.Color = color
+    p.Parent = city
+    return p
+end
+
+-- Chão e ruas
+part("Chao", Vector3.new(500, 2, 500),
+    Vector3.new(0, -1, 0), Color3.fromRGB(55,55,60))
+
+part("RuaPrincipal", Vector3.new(35, 0.2, 500),
+    Vector3.new(0, 0.1, 0), Color3.fromRGB(25,25,29))
+
+-- Prédios
+for x = -180, 180, 60 do
+    for z = -180, 180, 60 do
+        if math.abs(x) > 35 then
+            local h = math.random(35, 85)
+            local building = Instance.new("Part")
+            building.Name = "Predio"
+            building.Size = Vector3.new(35, h, 35)
+            building.Position = Vector3.new(x, h/2, z)
+            building.Anchored = true
+            building.Material = Enum.Material.Concrete
+            building.Color = Color3.fromRGB(
+                math.random(35,65),
+                math.random(35,65),
+                math.random(45,75)
+            )
+            building.Parent = city
+        end
+    end
+end
+
+-- NPC inimigo
+local function createEnemy(position, level)
+    local model = Instance.new("Model")
+    model.Name = "GhoulNivel" .. level
+
+    local body = Instance.new("Part")
+    body.Name = "HumanoidRootPart"
+    body.Size = Vector3.new(3, 5, 2)
+    body.Position = position
+    body.Anchored = true
+    body.Color = Color3.fromRGB(100, 15, 25)
+    body.Parent = model
+
+    local humanoid = Instance.new("Humanoid")
+    humanoid.MaxHealth = 100 + level * 50
+    humanoid.Health = humanoid.MaxHealth
+    humanoid.Parent = model
+
+    model.PrimaryPart = body
+    model.Parent = enemies
+
+    local prompt = Instance.new("ProximityPrompt")
+    prompt.ActionText = "Enfrentar"
+    prompt.ObjectText = "Ghoul nível " .. level
+    prompt.MaxActivationDistance = 12
+    prompt.Parent = body
+
+    prompt.Triggered:Connect(function(player)
+        if player.Character then
+            local stats = player:FindFirstChild("leaderstats")
+            if stats then
+                local xp = stats:FindFirstChild("XP")
+                if xp then
+                    xp.Value += 10 * level
+                end
+            end
+        end
+    end)
+end
+
+for i = 1, 12 do
+    createEnemy(
+        Vector3.new(math.random(-150,150), 3, math.random(-180,180)),
+        math.random(1,5)
+    )
+end
+
+-- Dados dos jogadores
+Players.PlayerAdded:Connect(function(player)
+    local stats = Instance.new("Folder")
+    stats.Name = "leaderstats"
+    stats.Parent = player
+
+    local level = Instance.new("IntValue")
+    level.Name = "Nivel"
+    level.Value = 1
+    level.Parent = stats
+
+    local xp = Instance.new("IntValue")
+    xp.Name = "XP"
+    xp.Value = 0
+    xp.Parent = stats
+
+    local money = Instance.new("IntValue")
+    money.Name = "Yen"
+    money.Value = 500
+    money.Parent = stats
+
+    local faction = Instance.new("StringValue")
+    faction.Name = "Facção"
+    faction.Value = "Não escolhida"
+    faction.Parent = stats
+
+    xp.Changed:Connect(function()
+        local needed = level.Value * 100
+        while xp.Value >= needed do
+            xp.Value -= needed
+            level.Value += 1
+            needed = level.Value * 100
+        end
+    end)
+end)
+
+print("Ghoul Aventura carregado!")
+-- GHOUL AVENTURA - ETAPA 2
+-- Escolha de facção e equipamentos iniciais
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local evento = Instance.new("RemoteEvent")
+evento.Name = "EscolherFaccao"
+evento.Parent = ReplicatedStorage
+
+local function equipar(player, nome, cor, dano)
+    local tool = Instance.new("Tool")
+    tool.Name = nome
+    tool.RequiresHandle = true
+
+    local handle = Instance.new("Part")
+    handle.Name = "Handle"
+    handle.Size = Vector3.new(1, 3, 1)
+    handle.Color = cor
+    handle.Material = Enum.Material.Neon
+    handle.Parent = tool
+
+    tool:SetAttribute("Dano", dano)
+    tool.Parent = player:WaitForChild("Backpack")
+end
+
+evento.OnServerEvent:Connect(function(player, faccao)
+    if faccao ~= "Ghoul" and faccao ~= "CCG" then
+        return
+    end
+
+    local stats = player:FindFirstChild("leaderstats")
+    if not stats then return end
+
+    local escolha = stats:FindFirstChild("Facção")
+    if not escolha or escolha.Value ~= "Não escolhida" then
+        return
+    end
+
+    escolha.Value = faccao
+
+    if faccao == "Ghoul" then
+        equipar(
+            player,
+            "Kagune Inicial",
+            Color3.fromRGB(180, 15, 35),
+            20
+        )
+    else
+        equipar(
+            player,
+            "Quinque Inicial",
+            Color3.fromRGB(30, 130, 255),
+            20
+        )
+    end
+end)
+-- GHOUL AVENTURA - ETAPA 3
+-- Sistema de combate
+
+local Players = game:GetService("Players")
+
+local TEMPO_ENTRE_ATAQUES = 0.7
+local DISTANCIA_ATAQUE = 12
+
+local ultimoAtaque = {}
+
+local function encontrarInimigoMaisProximo(player)
+    local character = player.Character
+    if not character then return nil end
+
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if not root then return nil end
+
+    local pasta = workspace:FindFirstChild("Inimigos")
+    if not pasta then return nil end
+
+    local alvo
+    local menorDistancia = DISTANCIA_ATAQUE
+
+    for _, model in ipairs(pasta:GetChildren()) do
+        local humanoid = model:FindFirstChildOfClass("Humanoid")
+        local enemyRoot = model:FindFirstChild("HumanoidRootPart")
+
+        if humanoid and enemyRoot and humanoid.Health > 0 then
+            local distancia = (root.Position - enemyRoot.Position).Magnitude
+
+            if distancia < menorDistancia then
+                menorDistancia = distancia
+                alvo = model
+            end
+        end
+    end
+
+    return alvo
+end
+
+local function atacar(player)
+    local agora = os.clock()
+
+    if ultimoAtaque[player] and
+       agora - ultimoAtaque[player] < TEMPO_ENTRE_ATAQUES then
+        return
+    end
+
+    ultimoAtaque[player] = agora
+
+    local character = player.Character
+    if not character then return end
+
+    local tool = character:FindFirstChildOfClass("Tool")
+    if not tool then return end
+
+    local dano = tool:GetAttribute("Dano") or 20
+    local alvo = encontrarInimigoMaisProximo(player)
+
+    if not alvo then return end
+
+    local humanoid = alvo:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return end
+
+    humanoid:TakeDamage(dano)
+
+    -- Recompensa quando o inimigo é derrotado
+    if humanoid.Health <= 0 and not alvo:GetAttribute("Recompensa") then
+        alvo:SetAttribute("Recompensa", true)
+
+        local stats = player:FindFirstChild("leaderstats")
+        if stats then
+            local xp = stats:FindFirstChild("XP")
+            local yen = stats:FindFirstChild("Yen")
+
+            if xp then xp.Value += 30 end
+            if yen then yen.Value += 50 end
+        end
+    end
+end
+
+local function conectarFerramenta(tool, player)
+    if not tool:IsA("Tool") then return end
+    if tool:GetAttribute("CombateConectado") then return end
+
+    tool:SetAttribute("CombateConectado", true)
+
+    tool.Activated:Connect(function()
+        atacar(player)
+    end)
+end
+
+local function prepararPersonagem(player, character)
+    character.ChildAdded:Connect(function(objeto)
+        if objeto:IsA("Tool") then
+            conectarFerramenta(objeto, player)
+        end
+    end)
+
+    local backpack = player:WaitForChild("Backpack")
+
+    backpack.ChildAdded:Connect(function(objeto)
+        if objeto:IsA("Tool") then
+            conectarFerramenta(objeto, player)
+        end
+    end)
+
+    for _, objeto in ipairs(backpack:GetChildren()) do
+        conectarFerramenta(objeto, player)
+    end
+end
+
+Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function(character)
+        prepararPersonagem(player, character)
+    end)
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+    ultimoAtaque[player] = nil
+end)
+-- GHOUL AVENTURA - ETAPA 4
+-- Sistema de habilidades especiais
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local evento = Instance.new("RemoteEvent")
+evento.Name = "UsarHabilidade"
+evento.Parent = ReplicatedStorage
+
+local cooldown = {}
+local TEMPO_RECARGA = 5
+local DISTANCIA = 18
+
+evento.OnServerEvent:Connect(function(player)
+    local agora = os.clock()
+
+    if cooldown[player] and agora - cooldown[player] < TEMPO_RECARGA then
+        return
+    end
+
+    local stats = player:FindFirstChild("leaderstats")
+    if not stats then return end
+
+    local faccao = stats:FindFirstChild("Facção")
+    if not faccao then return end
+
+    local character = player.Character
+    if not character then return end
+
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if not root then return end
+
+    local dano = faccao.Value == "Ghoul" and 65 or 55
+    local cor = faccao.Value == "Ghoul"
+        and Color3.fromRGB(220, 20, 45)
+        or Color3.fromRGB(30, 130, 255)
+
+    local efeito = Instance.new("Part")
+    efeito.Name = "EfeitoHabilidade"
+    efeito.Shape = Enum.PartType.Ball
+    efeito.Size = Vector3.new(2, 2, 2)
+    efeito.Material = Enum.Material.Neon
+    efeito.Color = cor
+    efeito.Anchored = true
+    efeito.CanCollide = false
+    efeito.Position = root.Position
+    efeito.Parent = workspace
+
+    game:GetService("TweenService"):Create(
+        efeito,
+        TweenInfo.new(0.5),
+        {Size = Vector3.new(18, 18, 18), Transparency = 1}
+    ):Play()
+
+    task.delay(0.6, function()
+        efeito:Destroy()
+    end)
+
+    local pasta = workspace:FindFirstChild("Inimigos")
+    if pasta then
+        for _, inimigo in ipairs(pasta:GetChildren()) do
+            local humanoid = inimigo:FindFirstChildOfClass("Humanoid")
+            local enemyRoot = inimigo:FindFirstChild("HumanoidRootPart")
+
+            if humanoid and enemyRoot and humanoid.Health > 0 then
+                local distancia = (root.Position - enemyRoot.Position).Magnitude
+
+                if distancia <= DISTANCIA then
+                    humanoid:TakeDamage(dano)
+
+                    if humanoid.Health <= 0 and not inimigo:GetAttribute("Recompensa") then
+                        inimigo:SetAttribute("Recompensa", true)
+
+                        local xp = stats:FindFirstChild("XP")
+                        local yen = stats:FindFirstChild("Yen")
+
+                        if xp then xp.Value += 30 end
+                        if yen then yen.Value += 50 end
+                    end
+                end
+            end
+        end
+    end
+
+    cooldown[player] = agora
+end)
+
+game.Players.PlayerRemoving:Connect(function(player)
+    cooldown[player] = nil
+end)
+-- GHOUL AVENTURA - ETAPA 6
+-- Chefes que evoluem com os jogadores
+
+local Players = game:GetService("Players")
+local pasta = workspace:WaitForChild("Inimigos")
+
+local TEMPO_REAPARECER = 120
+
+local function maiorNivel()
+    local maior = 1
+
+    for _, player in ipairs(Players:GetPlayers()) do
+        local stats = player:FindFirstChild("leaderstats")
+        local nivel = stats and stats:FindFirstChild("Nivel")
+
+        if nivel then
+            maior = math.max(maior, nivel.Value)
+        end
+    end
+
+    return maior
+end
+
+local function criarChefe()
+    local nivel = maiorNivel()
+    local vida = 500 + nivel * 150
+
+    local chefe = Instance.new("Model")
+    chefe.Name = "CHEFE_GHOUL_NIVEL_" .. nivel
+
+    local corpo = Instance.new("Part")
+    corpo.Name = "HumanoidRootPart"
+    corpo.Size = Vector3.new(7, 10, 5)
+    corpo.Position = Vector3.new(0, 5, -65)
+    corpo.Anchored = true
+    corpo.Material = Enum.Material.Neon
+    corpo.Color = Color3.fromRGB(130, 0, 25)
+    corpo.Parent = chefe
+
+    local humanoid = Instance.new("Humanoid")
+    humanoid.MaxHealth = vida
+    humanoid.Health = vida
+    humanoid.DisplayName = "CHEFE"
+    humanoid.Parent = chefe
+
+    chefe.PrimaryPart = corpo
+
+    chefe:SetAttribute("Recompensa", true)
+    chefe:SetAttribute("EhChefe", true)
+
+    chefe.Parent = pasta
+
+    humanoid.Died:Connect(function()
+        for _, player in ipairs(Players:GetPlayers()) do
+            local stats = player:FindFirstChild("leaderstats")
+
+            if stats then
+                local xp = stats:FindFirstChild("XP")
+                local yen = stats:FindFirstChild("Yen")
+
+                if xp then
+                    xp.Value += 300 + nivel * 50
+                end
+
+                if yen then
+                    yen.Value += 500 + nivel * 100
+                end
+            end
+        end
+
+        task.wait(TEMPO_REAPARECER)
+        criarChefe()
+    end)
+
+    print("Chefe criado! Nível:", nivel, "Vida:", vida)
+end
+
+criarChefe()
+-- GHOUL AVENTURA - ETAPA 7
+-- Inventário e equipamentos
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local evento = Instance.new("RemoteEvent")
+evento.Name = "EquiparItem"
+evento.Parent = ReplicatedStorage
+
+local itens = {
+    KaguneVermelho = {
+        faccao = "Ghoul",
+        dano = 45,
+        nome = "Kagune Vermelho"
+    },
+
+    KaguneSombrio = {
+        faccao = "Ghoul",
+        dano = 75,
+        nome = "Kagune Sombrio"
+    },
+
+    QuinqueAzul = {
+        faccao = "CCG",
+        dano = 45,
+        nome = "Quinque Azul"
+    },
+
+    QuinqueLendario = {
+        faccao = "CCG",
+        dano = 80,
+        nome = "Quinque Lendário"
+    }
+}
+
+local function adicionarItem(player, nome)
+    local inventario = player:FindFirstChild("Inventario")
+    if not inventario then return end
+
+    if not itens[nome] then return end
+
+    if inventario:FindFirstChild(nome) then return end
+
+    local item = Instance.new("StringValue")
+    item.Name = nome
+    item.Value = itens[nome].nome
+    item.Parent = inventario
+end
+
+Players.PlayerAdded:Connect(function(player)
+    local inventario = Instance.new("Folder")
+    inventario.Name = "Inventario"
+    inventario.Parent = player
+
+    task.wait(1)
+
+    local stats = player:WaitForChild("leaderstats")
+    local faccao = stats:WaitForChild("Facção")
+
+    if faccao.Value == "Ghoul" then
+        adicionarItem(player, "KaguneVermelho")
+    elseif faccao.Value == "CCG" then
+        adicionarItem(player, "QuinqueAzul")
+    end
+
+    faccao.Changed:Connect(function(valor)
+        if valor == "Ghoul" then
+            adicionarItem(player, "KaguneVermelho")
+        elseif valor == "CCG" then
+            adicionarItem(player, "QuinqueAzul")
+        end
+    end)
+end)
+
+evento.OnServerEvent:Connect(function(player, nome)
+    if typeof(nome) ~= "string" then return end
+
+    local inventario = player:FindFirstChild("Inventario")
+    local stats = player:FindFirstChild("leaderstats")
+    if not inventario or not stats then return end
+
+    local item = itens[nome]
+    if not item then return end
+
+    if not inventario:FindFirstChild(nome) then return end
+
+    local faccao = stats:FindFirstChild("Facção")
+    if not faccao or faccao.Value ~= item.faccao then return end
+
+    local backpack = player:WaitForChild("Backpack")
+
+    for _, tool in ipairs(backpack:GetChildren()) do
+        if tool:IsA("Tool") then
+            tool:Destroy()
+        end
+    end
+
+    if player.Character then
+        for _, tool in ipairs(player.Character:GetChildren()) do
+            if tool:IsA("Tool") then
+                tool:Destroy()
+            end
+        end
+    end
+
+    local ferramenta = Instance.new("Tool")
+    ferramenta.Name = item.nome
+    ferramenta.RequiresHandle = true
+    ferramenta:SetAttribute("Dano", item.dano)
+
+    local handle = Instance.new("Part")
+    handle.Name = "Handle"
+    handle.Size = Vector3.new(1, 3, 1)
+    handle.Color = item.faccao == "Ghoul"
+        and Color3.fromRGB(180, 15, 35)
+        or Color3.fromRGB(30, 130, 255)
+    handle.Parent = ferramenta
+
+    ferramenta.Parent = backpack
+end)
+
+-- Itens de exemplo para testes:
+-- adicionarItem(player, "KaguneSombrio")
+-- adicionarItem(player, "QuinqueLendario")
+-- GHOUL AVENTURA - ETAPA 8
+-- Loja de equipamentos
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local evento = Instance.new("RemoteEvent")
+evento.Name = "ComprarEquipamento"
+evento.Parent = ReplicatedStorage
+
+local produtos = {
+    KaguneSombrio = {
+        preco = 1500,
+        faccao = "Ghoul"
+    },
+
+    KaguneVermelho = {
+        preco = 500,
+        faccao = "Ghoul"
+    },
+
+    QuinqueAzul = {
+        preco = 500,
+        faccao = "CCG"
+    },
+
+    QuinqueLendario = {
+        preco = 2000,
+        faccao = "CCG"
+    }
+}
+
+evento.OnServerEvent:Connect(function(player, nome)
+    if typeof(nome) ~= "string" then return end
+
+    local produto = produtos[nome]
+    if not produto then return end
+
+    local stats = player:FindFirstChild("leaderstats")
+    local inventario = player:FindFirstChild("Inventario")
+
+    if not stats or not inventario then return end
+
+    local yen = stats:FindFirstChild("Yen")
+    local faccao = stats:FindFirstChild("Facção")
+
+    if not yen or not faccao then return end
+    if faccao.Value ~= produto.faccao then return end
+
+    if inventario:FindFirstChild(nome) then return end
+    if yen.Value < produto.preco then return end
+
+    yen.Value -= produto.preco
+
+    local item = Instance.new("StringValue")
+    item.Name = nome
+    item.Value = nome
+    item.Parent = inventario
+
+    print(player.Name .. " comprou " .. nome)
+end)
+-- GHOUL AVENTURA - ETAPA 9
+-- Defesa, esquiva e energia
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local evento = Instance.new("RemoteEvent")
+evento.Name = "AcaoCombate"
+evento.Parent = ReplicatedStorage
+
+local ultimoDash = {}
+local ultimaDefesa = {}
+
+evento.OnServerEvent:Connect(function(player, acao)
+    if acao ~= "Dash" and acao ~= "Defesa" then
+        return
+    end
+
+    local character = player.Character
+    if not character then return end
+
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    local root = character:FindFirstChild("HumanoidRootPart")
+    if not humanoid or not root or humanoid.Health <= 0 then
+        return
+    end
+
+    if acao == "Dash" then
+        local agora = os.clock()
+
+        if ultimoDash[player] and agora - ultimoDash[player] < 2 then
+            return
+        end
+
+        ultimoDash[player] = agora
+
+        local direcao = humanoid.MoveDirection
+        if direcao.Magnitude > 0 then
+            root.AssemblyLinearVelocity =
+                direcao.Unit * 65 + Vector3.new(0, 8, 0)
+        else
+            root.AssemblyLinearVelocity =
+                root.CFrame.LookVector * 65 + Vector3.new(0, 8, 0)
+        end
+
+    elseif acao == "Defesa" then
+        local agora = os.clock()
+
+        if ultimaDefesa[player] and agora - ultimaDefesa[player] < 1 then
+            return
+        end
+
+        ultimaDefesa[player] = agora
+        character:SetAttribute("Defendendo", true)
+
+        task.delay(1.2, function()
+            if character.Parent then
+                character:SetAttribute("Defendendo", false)
+            end
+        end)
+    end
+end)
+
+game.Players.PlayerRemoving:Connect(function(player)
+    ultimoDash[player] = nil
+    ultimaDefesa[player] = nil
+end)
+-- GHOUL AVENTURA - ETAPA 10
+-- Patentes, títulos e recompensas
+
+local Players = game:GetService("Players")
+
+local patentes = {
+    {nivel = 1, nome = "Recruta", recompensa = 0},
+    {nivel = 5, nome = "Aprendiz", recompensa = 300},
+    {nivel = 10, nome = "Combatente", recompensa = 700},
+    {nivel = 20, nome = "Elite", recompensa = 1500},
+    {nivel = 35, nome = "Especialista", recompensa = 3000},
+    {nivel = 50, nome = "Lendário", recompensa = 7000},
+    {nivel = 75, nome = "Lenda Suprema", recompensa = 15000}
+}
+
+local function descobrirPatente(nivel)
+    local atual = patentes[1]
+
+    for _, patente in ipairs(patentes) do
+        if nivel >= patente.nivel then
+            atual = patente
+        end
+    end
+
+    return atual
+end
+
+local function configurarJogador(player)
+    local stats = player:WaitForChild("leaderstats")
+    local nivel = stats:WaitForChild("Nivel")
+    local yen = stats:WaitForChild("Yen")
+
+    local patente = Instance.new("StringValue")
+    patente.Name = "Patente"
+    patente.Value = "Recruta"
+    patente.Parent = stats
+
+    local titulo = Instance.new("StringValue")
+    titulo.Name = "Titulo"
+    titulo.Value = "Iniciante"
+    titulo.Parent = stats
+
+    local maiorIndice = 1
+
+    local function atualizar()
+        local atual = descobrirPatente(nivel.Value)
+        local indiceAtual = 1
+
+        for i, p in ipairs(patentes) do
+            if p.nome == atual.nome then
+                indiceAtual = i
+                break
+            end
+        end
+
+        patente.Value = atual.nome
+        titulo.Value = atual.nome
+
+        if indiceAtual > maiorIndice then
+            for i = maiorIndice + 1, indiceAtual do
+                yen.Value += patentes[i].recompensa
+            end
+
+            maiorIndice = indiceAtual
+            print(player.Name .. " alcançou " .. atual.nome)
+        end
+    end
+
+    atualizar()
+    nivel.Changed:Connect(atualizar)
+end
+
+Players.PlayerAdded:Connect(configurarJogador)
+
+print("Sistema de patentes carregado!")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local evento = Instance.new("RemoteEvent")
+evento.Name = "Transformar"
+evento.Parent = ReplicatedStorage
+
+local cooldown = {}
+
+evento.OnServerEvent:Connect(function(player)
+    if cooldown[player] then return end
+
+    local stats = player:FindFirstChild("leaderstats")
+    local faccao = stats and stats:FindFirstChild("Facção")
+    local nivel = stats and stats:FindFirstChild("Nivel")
+
+    if not faccao or not nivel or nivel.Value < 20 then return end
+
+    local character = player.Character
+    if not character then return end
+
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return end
+
+    cooldown[player] = true
+
+    local nome = faccao.Value == "Ghoul" and "Kakuja" or "Arata"
+    character:SetAttribute("Transformacao", nome)
+
+    local efeito = Instance.new("Highlight")
+    efeito.FillColor = faccao.Value == "Ghoul"
+        and Color3.fromRGB(180, 0, 30)
+        or Color3.fromRGB(30, 100, 255)
+    efeito.Parent = character
+
+    humanoid.WalkSpeed = 24
+
+    task.delay(15, function()
+        if character.Parent then
+            character:SetAttribute("Transformacao", nil)
+            humanoid.WalkSpeed = 16
+            efeito:Destroy()
+        end
+        cooldown[player] = nil
+    end)
+end)
+-- GHOUL AVENTURA - ETAPA 11
+-- Transformações especiais
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+
+local evento = Instance.new("RemoteEvent")
+evento.Name = "Transformar"
+evento.Parent = ReplicatedStorage
+
+local cooldown = {}
+
+evento.OnServerEvent:Connect(function(player)
+    if cooldown[player] then return end
+
+    local stats = player:FindFirstChild("leaderstats")
+    if not stats then return end
+
+    local faccao = stats:FindFirstChild("Facção")
+    local nivel = stats:FindFirstChild("Nivel")
+
+    if not faccao or not nivel then return end
+    if nivel.Value < 20 then return end
+
+    if faccao.Value ~= "Ghoul" and faccao.Value ~= "CCG" then
+        return
+    end
+
+    local character = player.Character
+    if not character then return end
+
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if not humanoid or humanoid.Health <= 0 then return end
+
+    cooldown[player] = true
+
+    local nome = faccao.Value == "Ghoul" and "Kakuja" or "Arata"
+    local cor = faccao.Value == "Ghoul"
+        and Color3.fromRGB(200, 0, 35)
+        or Color3.fromRGB(25, 100, 255)
+
+    character:SetAttribute("Transformacao", nome)
+
+    local efeito = Instance.new("Highlight")
+    efeito.Name = "EfeitoTransformacao"
+    efeito.FillColor = cor
+    efeito.OutlineColor = Color3.new(1, 1, 1)
+    efeito.Parent = character
+
+    humanoid.WalkSpeed = 24
+
+    task.wait(15)
+
+    if character.Parent then
+        character:SetAttribute("Transformacao", nil)
+        humanoid.WalkSpeed = 16
+        efeito:Destroy()
+    end
+
+    cooldown[player] = nil
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+    cooldown[player] = nil
+end)
+-- GHOUL AVENTURA - ETAPA 12
+-- Animações de combate
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+
+-- SUBSTITUA PELOS IDs DAS SUAS ANIMAÇÕES
+local ANIMACAO_ATAQUE = "rbxassetid://0"
+local ANIMACAO_HABILIDADE = "rbxassetid://0"
+local ANIMACAO_DASH = "rbxassetid://0"
+
+local animacoes = {}
+
+local function carregarAnimacao(nome, id)
+    local character = player.Character
+    if not character then return end
+
+    local humanoid = character:WaitForChild("Humanoid")
+    local animator = humanoid:FindFirstChildOfClass("Animator")
+
+    if not animator then
+        animator = Instance.new("Animator")
+        animator.Parent = humanoid
+    end
+
+    local animation = Instance.new("Animation")
+    animation.AnimationId = id
+
+    local track = animator:LoadAnimation(animation)
+    animacoes[nome] = track
+end
+
+local function carregarTodas()
+    repeat task.wait() until player.Character
+
+    carregarAnimacao("Ataque", ANIMACAO_ATAQUE)
+    carregarAnimacao("Habilidade", ANIMACAO_HABILIDADE)
+    carregarAnimacao("Dash", ANIMACAO_DASH)
+end
+
+local function tocar(nome)
+    local track = animacoes[nome]
+    if track then
+        track:Play()
+    end
+end
+
+player.CharacterAdded:Connect(function()
+    animacoes = {}
+    carregarTodas()
+end)
+
+if player.Character then
+    carregarTodas()
+end
+
+-- Teclas para testar no computador
+UserInputService.InputBegan:Connect(function(input, processado)
+    if processado then return end
+
+    if input.KeyCode == Enum.KeyCode.Z then
+        tocar("Ataque")
+    elseif input.KeyCode == Enum.KeyCode.X then
+        tocar("Habilidade")
+    elseif input.KeyCode == Enum.KeyCode.C then
+        tocar("Dash")
+    end
+end)
+-- GHOUL AVENTURA - ETAPA 13
+-- Novas regiões do mapa
+
+local pasta = Instance.new("Folder")
+pasta.Name = "NovasRegioes"
+pasta.Parent = workspace
+
+local function criarRegiao(nome, posicao, tamanho, cor, material)
+    local regiao = Instance.new("Part")
+    regiao.Name = nome
+    regiao.Size = tamanho
+    regiao.Position = posicao
+    regiao.Anchored = true
+    regiao.Color = cor
+    regiao.Material = material or Enum.Material.Grass
+    regiao.Parent = pasta
+    return regiao
+end
+
+-- Bairro industrial
+criarRegiao(
+    "BairroIndustrial",
+    Vector3.new(600, -1, 0),
+    Vector3.new(300, 2, 300),
+    Color3.fromRGB(65, 65, 70),
+    Enum.Material.Concrete
+)
+
+-- Floresta
+criarRegiao(
+    "Floresta",
+    Vector3.new(-600, -1, 0),
+    Vector3.new(300, 2, 300),
+    Color3.fromRGB(20, 75, 35)
+)
+
+-- Zona secreta
+criarRegiao(
+    "ZonaSecreta",
+    Vector3.new(0, -1, 600),
+    Vector3.new(300, 2, 300),
+    Color3.fromRGB(30, 20, 45)
+)
+
+-- Deserto abandonado
+criarRegiao(
+    "Deserto",
+    Vector3.new(0, -1, -600),
+    Vector3.new(300, 2, 300),
+    Color3.fromRGB(160, 125, 75),
+    Enum.Material.Sand
+)
+
+-- Prédios decorativos
+local function criarPredios(centro)
+    for x = -100, 100, 50 do
+        for z = -100, 100, 50 do
+            local altura = math.random(25, 65)
+
+            local predio = Instance.new("Part")
+            predio.Name = "Predio"
+            predio.Size = Vector3.new(30, altura, 30)
+            predio.Position = centro + Vector3.new(x, altura/2, z)
+            predio.Anchored = true
+            predio.Material = Enum.Material.Concrete
+            predio.Color = Color3.fromRGB(45, 45, 60)
+            predio.Parent = pasta
+        end
+    end
+end
+
+criarPredios(Vector3.new(600, 0, 0))
+criarPredios(Vector3.new(0, 0, 600))
+
+-- Portais de acesso
+local function criarPortal(nome, posicao, destino)
+    local portal = Instance.new("Part")
+    portal.Name = nome
+    portal.Size = Vector3.new(10, 12, 2)
+    portal.Position = posicao
+    portal.Anchored = true
+    portal.CanCollide = false
+    portal.Material = Enum.Material.Neon
+    portal.Color = Color3.fromRGB(160, 0, 200)
+    portal.Parent = pasta
+
+    local prompt = Instance.new("ProximityPrompt")
+    prompt.ActionText = "Viajar"
+    prompt.ObjectText = nome
+    prompt.MaxActivationDistance = 12
+    prompt.Parent = portal
+
+    prompt.Triggered:Connect(function(player)
+        local character = player.Character
+        local root = character and character:FindFirstChild("HumanoidRootPart")
+
+        if root then
+            root.CFrame = CFrame.new(destino + Vector3.new(0, 5, 0))
+        end
+    end)
+end
+
+criarPortal(
+    "Portal Industrial",
+    Vector3.new(30, 6, 0),
+    Vector3.new(600, 0, 0)
+)
+
+criarPortal(
+    "Portal Floresta",
+    Vector3.new(-30, 6, 0),
+    Vector3.new(-600, 0, 0)
+)
+
+criarPortal(
+    "Portal Secreto",
+    Vector3.new(0, 6, 30),
+    Vector3.new(0, 0, 600)
+)
+
+criarPortal(
+    "Portal Deserto",
+    Vector3.new(0, 6, -30),
+    Vector3.new(0, 0, -600)
+)
+
+print("Novas regiões carregadas!")
+-- GHOUL AVENTURA - ETAPA 14
+-- Sistema de clãs e raridades
+
+local Players = game:GetService("Players")
+
+local clans = {
+    {
+        nome = "Kaneki",
+        raridade = "Lendário",
+        chance = 5,
+        bonus = 30,
+        cor = Color3.fromRGB(190, 0, 35)
+    },
+    {
+        nome = "Arima",
+        raridade = "Lendário",
+        chance = 5,
+        bonus = 35,
+        cor = Color3.fromRGB(30, 100, 255)
+    },
+    {
+        nome = "Kirishima",
+        raridade = "Épico",
+        chance = 15,
+        bonus = 20,
+        cor = Color3.fromRGB(150, 30, 180)
+    },
+    {
+        nome = "Yoshimura",
+        raridade = "Raro",
+        chance = 25,
+        bonus = 15,
+        cor = Color3.fromRGB(30, 150, 90)
+    },
+    {
+        nome = "Comum",
+        raridade = "Comum",
+        chance = 50,
+        bonus = 5,
+        cor = Color3.fromRGB(150, 150, 150)
+    }
+}
+
+local function sortearClan()
+    local sorteio = math.random(1, 100)
+    local acumulado = 0
+
+    for _, clan in ipairs(clans) do
+        acumulado += clan.chance
+
+        if sorteio <= acumulado then
+            return clan
+        end
+    end
+
+    return clans[#clans]
+end
+
+local function configurar(player)
+    local stats = player:WaitForChild("leaderstats")
+
+    local clanValue = Instance.new("StringValue")
+    clanValue.Name = "Clan"
+    clanValue.Value = "Não escolhido"
+    clanValue.Parent = stats
+
+    local raridade = Instance.new("StringValue")
+    raridade.Name = "RaridadeClan"
+    raridade.Value = "-"
+    raridade.Parent = stats
+
+    local bonus = Instance.new("IntValue")
+    bonus.Name = "BonusClan"
+    bonus.Value = 0
+    bonus.Parent = stats
+
+    local clan = sortearClan()
+
+    clanValue.Value = clan.nome
+    raridade.Value = clan.raridade
+    bonus.Value = clan.bonus
+
+    print(player.Name .. " recebeu o clã " .. clan.nome)
+end
+
+Players.PlayerAdded:Connect(configurar)
+
+print("Sistema de clãs carregado!")
+-- GHOUL AVENTURA - ETAPA 15
+-- Inteligência artificial dos chefes
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local pasta = workspace:WaitForChild("Inimigos")
+
+local DISTANCIA_DETECCAO = 100
+local DISTANCIA_ATAQUE = 8
+local DANO = 20
+local INTERVALO_ATAQUE = 2
+local VELOCIDADE = 12
+
+local ultimoAtaque = {}
+
+local function jogadorMaisProximo(root)
+    local escolhido = nil
+    local menorDistancia = DISTANCIA_DETECCAO
+
+    for _, player in ipairs(Players:GetPlayers()) do
+        local character = player.Character
+        local alvoRoot = character and character:FindFirstChild("HumanoidRootPart")
+        local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+        if alvoRoot and humanoid and humanoid.Health > 0 then
+            local distancia = (root.Position - alvoRoot.Position).Magnitude
+
+            if distancia < menorDistancia then
+                menorDistancia = distancia
+                escolhido = character
+            end
+        end
+    end
+
+    return escolhido, menorDistancia
+end
+
+local function prepararChefe(chefe)
+    if not chefe:GetAttribute("EhChefe") then return end
+
+    local humanoid = chefe:FindFirstChildOfClass("Humanoid")
+    local root = chefe:FindFirstChild("HumanoidRootPart")
+
+    if not humanoid or not root then return end
+
+    root.Anchored = false
+    humanoid.WalkSpeed = VELOCIDADE
+
+    task.spawn(function()
+        while chefe.Parent and humanoid.Health > 0 do
+            local alvo, distancia = jogadorMaisProximo(root)
+
+            if alvo then
+                local alvoRoot = alvo:FindFirstChild("HumanoidRootPart")
+                local alvoHumanoid = alvo:FindFirstChildOfClass("Humanoid")
+
+                if alvoRoot and alvoHumanoid then
+                    if distancia > DISTANCIA_ATAQUE then
+                        humanoid:MoveTo(alvoRoot.Position)
+                    else
+                        humanoid:MoveTo(root.Position)
+
+                        local agora = os.clock()
+                        local ultimo = ultimoAtaque[chefe] or 0
+
+                        if agora - ultimo >= INTERVALO_ATAQUE then
+                            ultimoAtaque[chefe] = agora
+
+                            -- O dano é aplicado somente
+                            -- se o chefe estiver diante do jogador.
+                            local direcao = root.CFrame.LookVector
+                            local paraAlvo = (alvoRoot.Position - root.Position).Unit
+
+                            if direcao:Dot(paraAlvo) > 0.3 then
+                                alvoHumanoid:TakeDamage(DANO)
+                            end
+                        end
+                    end
+                end
+            else
+                humanoid:MoveTo(root.Position)
+            end
+
+            task.wait(0.3)
+        end
+
+        ultimoAtaque[chefe] = nil
+    end)
+end
+
+for _, chefe in ipairs(pasta:GetChildren()) do
+    prepararChefe(chefe)
+end
+
+pasta.ChildAdded:Connect(function(chefe)
+    task.wait(0.5)
+    prepararChefe(chefe)
+end)
+
+print("IA dos chefes carregada!")
+-- GHOUL AVENTURA - ETAPA 16
+-- História e missões principais
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local evento = Instance.new("RemoteEvent")
+evento.Name = "MissaoPrincipal"
+evento.Parent = ReplicatedStorage
+
+local missoes = {
+    [1] = {
+        nome = "O Primeiro Desafio",
+        objetivo = "Derrote 3 inimigos",
+        quantidade = 3,
+        xp = 150,
+        yen = 300
+    },
+
+    [2] = {
+        nome = "A Cidade Sombria",
+        objetivo = "Derrote 5 inimigos",
+        quantidade = 5,
+        xp = 350,
+        yen = 700
+    },
+
+    [3] = {
+        nome = "O Guardião",
+        objetivo = "Derrote o chefe da cidade",
+        quantidade = 1,
+        xp = 800,
+        yen = 1500
+    }
+}
+
+local progresso = {}
+
+Players.PlayerAdded:Connect(function(player)
+    progresso[player] = {
+        missao = 1,
+        eliminacoes = 0,
+        concluida = false
+    }
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+    progresso[player] = nil
+end)
+
+local function enviarMissao(player)
+    local dados = progresso[player]
+    if not dados then return end
+
+    local missao = missoes[dados.missao]
+    if not missao then
+        evento:FireClient(player, "Historia concluída!")
+        return
+    end
+
+    evento:FireClient(
+        player,
+        missao.nome,
+        missao.objetivo,
+        dados.eliminacoes,
+        missao.quantidade
+    )
+end
+
+evento.OnServerEvent:Connect(function(player, acao)
+    local dados = progresso[player]
+    if not dados then return end
+
+    if acao == "Consultar" then
+        enviarMissao(player)
+        return
+    end
+
+    if acao == "RegistrarDerrota" then
+        if dados.concluida then return end
+
+        local missao = missoes[dados.missao]
+        if not missao then return end
+
+        dados.eliminacoes += 1
+
+        if dados.eliminacoes >= missao.quantidade then
+            dados.concluida = true
+
+            local stats = player:FindFirstChild("leaderstats")
+            if stats then
+                local xp = stats:FindFirstChild("XP")
+                local yen = stats:FindFirstChild("Yen")
+
+                if xp then xp.Value += missao.xp end
+                if yen then yen.Value += missao.yen end
+            end
+        end
+
+        enviarMissao(player)
+    end
+
+    if acao == "Resgatar" and dados.concluida then
+        dados.missao += 1
+        dados.eliminacoes = 0
+        dados.concluida = false
+        enviarMissao(player)
+    end
+end)
+
+print("História principal carregada!")
+-- GHOUL AVENTURA - ETAPA 17
+-- Sistema de duelos PvP
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local evento = Instance.new("RemoteEvent")
+evento.Name = "DesafioPVP"
+evento.Parent = ReplicatedStorage
+
+local convites = {}
+local duelos = {}
+local cooldown = {}
+
+local function avisar(player, mensagem)
+    evento:FireClient(player, "Mensagem", mensagem)
+end
+
+local function emDuelo(player)
+    return duelos[player] ~= nil
+end
+
+evento.OnServerEvent:Connect(function(player, acao, alvoNome)
+    if acao == "Desafiar" then
+        if emDuelo(player) then
+            avisar(player, "Você já está em um duelo!")
+            return
+        end
+
+        if cooldown[player] and os.clock() - cooldown[player] < 5 then
+            avisar(player, "Aguarde para desafiar novamente.")
+            return
+        end
+
+        local alvo = Players:FindFirstChild(alvoNome or "")
+        if not alvo or alvo == player then
+            avisar(player, "Jogador inválido.")
+            return
+        end
+
+        if emDuelo(alvo) then
+            avisar(player, "Esse jogador já está em um duelo.")
+            return
+        end
+
+        convites[alvo] = player
+        cooldown[player] = os.clock()
+
+        avisar(player, "Desafio enviado para " .. alvo.Name)
+        evento:FireClient(alvo, "Convite", player.Name)
+
+    elseif acao == "Aceitar" then
+        local desafiante = convites[player]
+
+        if not desafiante or desafiante.Parent ~= Players then
+            avisar(player, "Não existe convite válido.")
+            return
+        end
+
+        if emDuelo(player) or emDuelo(desafiante) then
+            convites[player] = nil
+            avisar(player, "Um dos jogadores já está em duelo.")
+            return
+        end
+
+        convites[player] = nil
+        duelos[player] = desafiante
+        duelos[desafiante] = player
+
+        evento:FireClient(player, "DueloIniciado", desafiante.Name)
+        evento:FireClient(desafiante, "DueloIniciado", player.Name)
+
+    elseif acao == "Recusar" then
+        local desafiante = convites[player]
+        convites[player] = nil
+
+        if desafiante then
+            avisar(desafiante, player.Name .. " recusou o duelo.")
+        end
+    end
+end)
+
+local function encerrarDuelo(jogador, vencedor)
+    local adversario = duelos[jogador]
+    if not adversario then return end
+
+    duelos[jogador] = nil
+    duelos[adversario] = nil
+
+    if vencedor and vencedor.Parent == Players then
+        local stats = vencedor:FindFirstChild("leaderstats")
+        if stats then
+            local yen = stats:FindFirstChild("Yen")
+            if yen then yen.Value += 100 end
+        end
+
+        avisar(vencedor, "Você venceu! Recebeu 100 Yen.")
+        avisar(jogador, "Você perdeu o duelo.")
+    end
+end
+
+local function observarMorte(player, character)
+    local humanoid = character:WaitForChild("Humanoid")
+
+    humanoid.Died:Connect(function()
+        local adversario = duelos[player]
+        if adversario then
+            encerrarDuelo(player, adversario)
+        end
+    end)
+end
+
+local function configurar(player)
+    player.CharacterAdded:Connect(function(character)
+        observarMorte(player, character)
+    end)
+
+    if player.Character then
+        observarMorte(player, player.Character)
+    end
+end
+
+Players.PlayerAdded:Connect(configurar)
+
+for _, player in ipairs(Players:GetPlayers()) do
+    configurar(player)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+    local adversario = duelos[player]
+    if adversario then
+        duelos[adversario] = nil
+        avisar(adversario, "O adversário saiu. Duelo encerrado.")
+    end
+
+    duelos[player] = nil
+    convites[player] = nil
+    cooldown[player] = nil
+
+    for alvo, desafiante in pairs(convites) do
+        if desafiante == player then
+            convites[alvo] = nil
+        end
+    end
+end)
+
+print("Sistema PvP carregado!")
+-- GHOUL AVENTURA - ETAPA 18
+-- Loja e equipamentos de máscaras
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+
+local evento = Instance.new("RemoteEvent")
+evento.Name = "ComprarMascara"
+evento.Parent = ReplicatedStorage
+
+local mascaras = {
+    ["Máscara Sombria"] = {
+        preco = 500,
+        cor = Color3.fromRGB(30, 30, 35)
+    },
+
+    ["Máscara Vermelha"] = {
+        preco = 1200,
+        cor = Color3.fromRGB(170, 20, 30)
+    },
+
+    ["Máscara Branca"] = {
+        preco = 2000,
+        cor = Color3.fromRGB(230, 230, 230)
+    },
+
+    ["Máscara Lendária"] = {
+        preco = 5000,
+        cor = Color3.fromRGB(120, 0, 180)
+    }
+}
+
+local inventarios = {}
+
+Players.PlayerAdded:Connect(function(player)
+    inventarios[player] = {}
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+    inventarios[player] = nil
+end)
+
+local function equiparMascara(player, nome)
+    local dados = mascaras[nome]
+    if not dados then return end
+
+    local character = player.Character
+    if not character then return end
+
+    local head = character:FindFirstChild("Head")
+    if not head then return end
+
+    local antiga = character:FindFirstChild("MascaraEquip")
+    if antiga then antiga:Destroy() end
+
+    local mascara = Instance.new("Part")
+    mascara.Name = "MascaraEquip"
+    mascara.Size = Vector3.new(1.15, 0.65, 0.25)
+    mascara.Color = dados.cor
+    mascara.Material = Enum.Material.SmoothPlastic
+    mascara.CanCollide = false
+    mascara.Massless = true
+    mascara.Parent = character
+
+    mascara.CFrame = head.CFrame * CFrame.new(0, 0, -0.52)
+
+    local weld = Instance.new("WeldConstraint")
+    weld.Part0 = head
+    weld.Part1 = mascara
+    weld.Parent = mascara
+end
+
+evento.OnServerEvent:Connect(function(player, acao, nome)
+    local dados = mascaras[nome]
+    local inventario = inventarios[player]
+
+    if not dados or not inventario then return end
+
+    if acao == "Comprar" then
+        if inventario[nome] then
+            evento:FireClient(player, "Você já possui essa máscara.")
+            return
+        end
+
+        local stats = player:FindFirstChild("leaderstats")
+        local yen = stats and stats:FindFirstChild("Yen")
+
+        if not yen or yen.Value < dados.preco then
+            evento:FireClient(player, "Yen insuficiente!")
+            return
+        end
+
+        yen.Value -= dados.preco
+        inventario[nome] = true
+
+        evento:FireClient(player, "Máscara comprada: " .. nome)
+
+    elseif acao == "Equipar" then
+        if not inventario[nome] then
+            evento:FireClient(player, "Você não possui essa máscara.")
+            return
+        end
+
+        if player.leaderstats["Facção"].Value ~= "Ghoul" then
+            evento:FireClient(player, "Somente Ghouls podem usar máscaras.")
+            return
+        end
+
+        equiparMascara(player, nome)
+        evento:FireClient(player, "Máscara equipada!")
+    end
+end)
+
+Players.PlayerAdded:Connect(function(player)
+    player.CharacterAdded:Connect(function()
+        task.wait(1)
+        -- O equipamento poderá ser restaurado após integrar
+        -- o inventário persistente na etapa 19.
+    end)
+end)
+
+print("Loja de máscaras carregada!")
+local player = game.Players.LocalPlayer
+local evento = game.ReplicatedStorage:WaitForChild("ComprarMascara")
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "MenuMascaras"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local painel = Instance.new("Frame")
+painel.Size = UDim2.fromOffset(300, 300)
+painel.Position = UDim2.new(0.5, -150, 0.5, -150)
+painel.BackgroundColor3 = Color3.fromRGB(18, 12, 25)
+painel.Visible = false
+painel.Parent = gui
+
+local titulo = Instance.new("TextLabel")
+titulo.Size = UDim2.new(1, 0, 0, 40)
+titulo.Text = "LOJA DE MÁSCARAS"
+titulo.TextColor3 = Color3.new(1,1,1)
+titulo.BackgroundTransparency = 1
+titulo.Parent = painel
+
+local nomes = {
+    "Máscara Sombria",
+    "Máscara Vermelha",
+    "Máscara Branca",
+    "Máscara Lendária"
+}
+
+local precos = {500, 1200, 2000, 5000}
+
+for i, nome in ipairs(nomes) do
+    local botao = Instance.new("TextButton")
+    botao.Size = UDim2.new(0.9, 0, 0, 45)
+    botao.Position = UDim2.fromOffset(15, 45 + (i-1)*55)
+    botao.Text = nome .. " - " .. precos[i] .. " Yen"
+    botao.Parent = painel
+
+    botao.Activated:Connect(function()
+        evento:FireServer("Comprar", nome)
+    end)
+end
+
+local abrir = Instance.new("TextButton")
+abrir.Size = UDim2.fromOffset(130, 45)
+abrir.Position = UDim2.new(1, -145, 0.7, 0)
+abrir.Text = "MÁSCARAS"
+abrir.Parent = gui
+
+abrir.Activated:Connect(function()
+    painel.Visible = not painel.Visible
+end)
+
+evento.OnClientEvent:Connect(function(mensagem)
+    titulo.Text = mensagem
+    task.wait(2)
+    titulo.Text = "LOJA DE MÁSCARAS"
+end)
+-- GHOUL AVENTURA - ETAPA 19
+-- Sistema de salvamento de dados
+
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+
+local banco = DataStoreService:GetDataStore("GhoulAventura_Dados_V1")
+
+local function salvar(player)
+    local stats = player:FindFirstChild("leaderstats")
+    if not stats then return end
+
+    local inventario = player:FindFirstChild("Inventario")
+    local itens = {}
+
+    if inventario then
+        for _, item in ipairs(inventario:GetChildren()) do
+            if item:IsA("BoolValue") and item.Value then
+                table.insert(itens, item.Name)
+            end
+        end
+    end
+
+    local dados = {
+        Nivel = stats:FindFirstChild("Nivel") and stats.Nivel.Value or 1,
+        XP = stats:FindFirstChild("XP") and stats.XP.Value or 0,
+        Yen = stats:FindFirstChild("Yen") and stats.Yen.Value or 0,
+        Faccao = stats:FindFirstChild("Facção") and stats["Facção"].Value or "Não escolhida",
+        Clan = stats:FindFirstChild("Clan") and stats.Clan.Value or "Comum",
+        RaridadeClan = stats:FindFirstChild("RaridadeClan") and stats.RaridadeClan.Value or "Comum",
+        Patente = stats:FindFirstChild("Patente") and stats.Patente.Value or "Recruta",
+        Itens = itens
+    }
+
+    local sucesso, erro = pcall(function()
+        banco:SetAsync("Jogador_" .. player.UserId, dados)
+    end)
+
+    if not sucesso then
+        warn("Erro ao salvar " .. player.Name .. ": " .. tostring(erro))
+    end
+end
+
+local function carregar(player)
+    local sucesso, dados = pcall(function()
+        return banco:GetAsync("Jogador_" .. player.UserId)
+    end)
+
+    if not sucesso then
+        warn("Erro ao carregar dados de " .. player.Name)
+        return
+    end
+
+    if not dados then return end
+
+    local stats = player:WaitForChild("leaderstats", 20)
+    if not stats then return end
+
+    local function restaurar(nome, valor)
+        local objeto = stats:FindFirstChild(nome)
+        if objeto then
+            objeto.Value = valor
+        end
+    end
+
+    restaurar("Nivel", dados.Nivel or 1)
+    restaurar("XP", dados.XP or 0)
+    restaurar("Yen", dados.Yen or 0)
+    restaurar("Facção", dados.Faccao or "Não escolhida")
+    restaurar("Clan", dados.Clan or "Comum")
+    restaurar("RaridadeClan", dados.RaridadeClan or "Comum")
+    restaurar("Patente", dados.Patente or "Recruta")
+
+    local inventario = player:WaitForChild("Inventario", 10)
+
+    if inventario and type(dados.Itens) == "table" then
+        for _, nome in ipairs(dados.Itens) do
+            if type(nome) == "string" and #nome <= 80 then
+                local item = inventario:FindFirstChild(nome)
+
+                if item and item:IsA("BoolValue") then
+                    item.Value = true
+                end
+            end
+        end
+    end
+end
+
+Players.PlayerAdded:Connect(carregar)
+
+Players.PlayerRemoving:Connect(function(player)
+    salvar(player)
+end)
+
+game:BindToClose(function()
+    for _, player in ipairs(Players:GetPlayers()) do
+        salvar(player)
+    end
+end)
+
+print("Sistema de salvamento carregado!")
+-- GHOUL AVENTURA - ETAPA 20
+-- HUD principal para celular e PC
+
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "HUDGhoulAventura"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local function criarTexto(nome, posicao, tamanho, texto)
+    local label = Instance.new("TextLabel")
+    label.Name = nome
+    label.Position = posicao
+    label.Size = tamanho
+    label.BackgroundColor3 = Color3.fromRGB(20, 15, 28)
+    label.BackgroundTransparency = 0.12
+    label.TextColor3 = Color3.new(1, 1, 1)
+    label.TextScaled = true
+    label.Font = Enum.Font.GothamBold
+    label.Text = texto
+    label.Parent = gui
+    return label
+end
+
+local painel = Instance.new("Frame")
+painel.Size = UDim2.fromOffset(235, 125)
+painel.Position = UDim2.fromOffset(12, 12)
+painel.BackgroundColor3 = Color3.fromRGB(15, 12, 22)
+painel.BackgroundTransparency = 0.12
+painel.Parent = gui
+
+local nivel = criarTexto(
+    "Nivel",
+    UDim2.fromOffset(20, 20),
+    UDim2.fromOffset(210, 28),
+    "NÍVEL 1"
+)
+nivel.Parent = painel
+
+local yen = criarTexto(
+    "Yen",
+    UDim2.fromOffset(20, 52),
+    UDim2.fromOffset(210, 25),
+    "¥ 0"
+)
+yen.Parent = painel
+
+local faccao = criarTexto(
+    "Faccao",
+    UDim2.fromOffset(20, 80),
+    UDim2.fromOffset(210, 25),
+    "FACÇÃO: Nenhuma"
+)
+faccao.Parent = painel
+
+local barraFundo = Instance.new("Frame")
+barraFundo.Position = UDim2.new(0, 12, 1, -65)
+barraFundo.Size = UDim2.fromOffset(250, 22)
+barraFundo.BackgroundColor3 = Color3.fromRGB(55, 20, 25)
+barraFundo.Parent = gui
+
+local barraVida = Instance.new("Frame")
+barraVida.Size = UDim2.fromScale(1, 1)
+barraVida.BackgroundColor3 = Color3.fromRGB(190, 35, 45)
+barraVida.Parent = barraFundo
+
+local textoVida = Instance.new("TextLabel")
+textoVida.Size = UDim2.fromScale(1, 1)
+textoVida.BackgroundTransparency = 1
+textoVida.TextColor3 = Color3.new(1, 1, 1)
+textoVida.TextScaled = true
+textoVida.Text = "VIDA"
+textoVida.Parent = barraFundo
+
+local barraXP = Instance.new("Frame")
+barraXP.Position = UDim2.new(0, 12, 1, -37)
+barraXP.Size = UDim2.fromOffset(250, 14)
+barraXP.BackgroundColor3 = Color3.fromRGB(35, 35, 55)
+barraXP.Parent = gui
+
+local preenchimentoXP = Instance.new("Frame")
+preenchimentoXP.Size = UDim2.fromScale(0, 1)
+preenchimentoXP.BackgroundColor3 = Color3.fromRGB(120, 55, 220)
+preenchimentoXP.Parent = barraXP
+
+local function atualizarStats()
+    local stats = player:FindFirstChild("leaderstats")
+    if not stats then return end
+
+    local n = stats:FindFirstChild("Nivel")
+    local x = stats:FindFirstChild("XP")
+    local y = stats:FindFirstChild("Yen")
+    local f = stats:FindFirstChild("Facção")
+
+    if n then
+        nivel.Text = "NÍVEL " .. n.Value
+    end
+
+    if y then
+        yen.Text = "¥ " .. y.Value
+    end
+
+    if f then
+        faccao.Text = "FACÇÃO: " .. f.Value
+    end
+
+    if x and n then
+        local necessario = n.Value * 100
+        preenchimentoXP.Size = UDim2.fromScale(
+            math.clamp(x.Value / necessario, 0, 1), 1
+        )
+    end
+end
+
+local function conectarStats()
+    local stats = player:WaitForChild("leaderstats")
+
+    for _, valor in ipairs(stats:GetChildren()) do
+        if valor:IsA("ValueBase") then
+            valor.Changed:Connect(atualizarStats)
+        end
+    end
+
+    stats.ChildAdded:Connect(function(valor)
+        if valor:IsA("ValueBase") then
+            valor.Changed:Connect(atualizarStats)
+            atualizarStats()
+        end
+    end)
+
+    atualizarStats()
+end
+
+task.spawn(conectarStats)
+
+local function conectarPersonagem(character)
+    local humanoid = character:WaitForChild("Humanoid")
+
+    local function atualizarVida()
+        local porcentagem = math.clamp(
+            humanoid.Health / math.max(humanoid.MaxHealth, 1), 0, 1
+        )
+
+        barraVida.Size = UDim2.fromScale(porcentagem, 1)
+        textoVida.Text = "VIDA " ..
+            math.floor(humanoid.Health) .. "/" ..
+            math.floor(humanoid.MaxHealth)
+    end
+
+    humanoid.HealthChanged:Connect(atualizarVida)
+    humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(atualizarVida)
+
+    atualizarVida()
+end
+
+player.CharacterAdded:Connect(conectarPersonagem)
+
+if player.Character then
+    task.spawn(conectarPersonagem, player.Character)
+end
